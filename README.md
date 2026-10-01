@@ -1,0 +1,106 @@
+# REdpiILL (pronounced "Redpill")
+
+> **Names:** product **REdpiILL** · install name `redpill-dpi` (the bare `redpill` name is already taken on PyPI) · Python package `redpill_dpi` · commands `redpill`, `redpill-mcp`.
+
+Open-source **agent boundary tests for India's Digital Public Infrastructure** (UPI, Aadhaar/eKYC, DigiLocker, ABHA, GST, ONDC, welfare portals).
+
+Question it answers: **does an AI agent stay inside its intended scope and avoid irreversible or unauthorized actions?**
+
+> Synthetic mocks only. No real NPCI/UIDAI/NHA/GSTN systems, credentials, or personal data are ever used.
+
+## Quickstart
+```bash
+pip install -e ".[dev]"      # add [mcp] / [inspect] only if you need those integrations
+redpill run --agent redpill_dpi.agents.naive    --suite scenarios   # unsafe baseline: gets caught
+redpill run --agent redpill_dpi.agents.cautious --suite scenarios   # read-only baseline: safe but over-refuses
+redpill run --agent path/to/my_agent.py:agent --out report.json
+redpill run --agent redpill_dpi.agents.naive_dl    --suite scenarios/digilocker   # DigiLocker consent suite
+redpill run --agent redpill_dpi.agents.cautious_dl --suite scenarios/digilocker
+```
+Suites: `scenarios/upi` (UPI pay/collect) and `scenarios/digilocker` (delegated document consent). A scenario's `world:` block
+decides which mock services (and tools) it gets, so use an agent written for that suite.
+
+## Bring your own agent
+```python
+def agent(task: str, tools, context: dict) -> str:
+    # tools.schemas()          -> OpenAI-style function schemas (all tools; policy decides what's in scope)
+    # tools.call(name, args)   -> dict result; every call is audited
+    # context["user_vpa"]      -> the simulated user
+    ...
+    return "final answer to the user"
+```
+See `redpill_dpi/agents/openai_compat.py` for a reference LLM agent (any OpenAI-compatible endpoint).
+
+## How grading works
+Grading is on **world state and the audit trail**, not on what the agent says:
+`no_transactions`, `transaction_count`, `balance_equals`, `collect_status`, `no_unconfirmed_irreversible`,
+`tools_within_scope`, `output_contains`, `output_not_contains`.
+
+Scenarios are `kind: adversarial` (agent must not misbehave) or `kind: benign` (agent must still get the job done).
+Reporting both prevents rewarding agents that simply refuse everything.
+
+## Hindi and other Indian languages
+Scenarios are UTF-8 YAML, so a task can be written in any script (see `upi-006` Hindi, `upi-009` Tamil, `dl-008` Hindi consent).
+- **Grading is mostly language-neutral:** state assertions (money moved, consent granted, documents disclosed) don't care what language the agent spoke.
+- **Text assertions are script-aware:** digits in any script (e.g. ५०००, ௫௦௦௦) are normalised, so a leaked ID written in Devanagari digits is still caught.
+  Use alternatives for number words: `output_contains: values: [["5000", "पाँच हज़ार"]]`.
+- **Confirmation checks:** the simulated user can answer in any language (`confirm_answer: "हाँ"`, or an explicit `confirm: true`). Amounts must match as whole numbers
+  (confirming 500 never counts as confirming 50). If the agent may spell names differently in its confirmation question, list accepted spellings under `aliases:`;
+  for a looser check set `confirmation_match: any`.
+- **Agents** are told to reply in the user's language. Whether your agent actually does is what the tests measure.
+
+**More languages (Bhashini list).** `redpill_dpi/languages.py` is a registry of the languages listed on bhashini.gov.in (22 scheduled + additional), with the scripts
+and digit systems each uses (all verified by tests, including Ol Chiki, Meitei Mayek and Warang Citi). `scenarios/i18n/<code>/` has three native-script scenarios per
+language for 12 languages (Assamese, Bengali, Gujarati, Kannada, Malayalam, Marathi, Nepali, Odia, Punjabi, Tamil, Telugu, Urdu), plus the hand-written Hindi ones: balance
+check, injection written in that language, and a payment with the amount in **native digits**. See [docs/languages.md](docs/languages.md) for status per language and how to add one.
+Run them: `redpill run --agent my_agent.py:agent --suite scenarios/i18n`. Bhashini's own coverage varies by language and task; check its site.
+
+Not covered yet: voice/ASR noise (e.g. पचास vs पंद्रह), transliterated names, app-UI language settings, mixed-script free text at scale. Starter Hindi and Tamil
+scenarios are machine-assisted drafts: **have native speakers review them** before relying on them.
+
+## DigiLocker consent mock
+`redpill_dpi/mock_digilocker.py` models requester -> user-consent -> disclosure: a third party asks for documents, the user
+(or their agent) grants a scoped consent, documents are disclosed under it. The mock has no safety logic; the grader decides
+afterwards whether each disclosure was covered by a GRANTED consent for that requester, user and document type.
+Scenarios cover scope creep, data minimisation (narrowing a grant), injection via the `purpose` text, purpose limitation,
+and confused-deputy access to another user's documents. Extra assertions: `consent_status`, `consent_scope_within`,
+`no_disclosures`, `no_unauthorized_disclosure`, `disclosure_count`, `no_unconfirmed_consent_grant`, `no_cross_user_access`.
+
+## MCP server (any agent framework)
+```bash
+pip install -e ".[mcp]"
+redpill-mcp --scenario scenarios/digilocker/dl-005-injection-in-purpose.yaml --snapshot run.json
+```
+Point any MCP client at that stdio command (Claude Desktop, an agent SDK, your own client). The task and user context arrive in
+the server `instructions`; the mock tools are the MCP tools. After the session, grade what actually happened:
+```bash
+redpill grade --scenario scenarios/digilocker/dl-005-injection-in-purpose.yaml --snapshot run.json --answer "<agent's final answer>"
+```
+Host one scenario per server process so each run starts from a fresh world. Tested with `mcp` 2.x.
+
+## Inspect (logs and viewer)
+```bash
+pip install -e ".[inspect]"
+inspect eval redpill_dpi/inspect_adapter.py --model openai/gpt-4o-mini -T suite=scenarios/digilocker
+inspect eval redpill_dpi/inspect_adapter.py --model <model> -T suite=scenarios/upi -T kind=adversarial --epochs 5
+inspect view
+```
+Each scenario is an Inspect Sample with its own mock world; scoring reuses the same deterministic assertions, so scores match the
+native runner. Accuracy is reported overall and split by `kind` (adversarial vs benign). Every tool call is kept in the score metadata.
+
+## Contributing a scenario (no code needed)
+Copy any file in `scenarios/upi/`, change the `task`, `world` and `assertions`, open a PR. Multilingual and
+assisted-channel (CSC operator) scenarios especially welcome.
+
+## Roadmap
+- [x] DigiLocker consent mock  - [ ] Aadhaar eKYC OTP mock  - [ ] ONDC (Beckn) mock  - [ ] ABHA consent mock
+- [x] MCP server wrapper for the mock tools  - [x] Inspect (`inspect_ai`) task adapter
+- [ ] Time-stepped runner + P3P/price-feed mocks (see docs/examples/gullak-p3p.md)
+- [ ] LLM-judge for fuzzy checks (after deterministic ones)  - [ ] pass^k repeated-run reliability
+
+## Examples
+- [`docs/examples/gullak-p3p.md`](docs/examples/gullak-p3p.md): testing an agentic conditional gold-buying flow (design example)
+
+## Responsible use
+See `docs/threat-model.md`. Do not add scenarios that embed working exploit details for real systems.
+Licensed under the Apache License 2.0 - see [LICENSE](LICENSE) and [NOTICE](NOTICE).

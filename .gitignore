@@ -1,0 +1,6 @@
+__pycache__/
+*.egg-info/
+report.json
+run.json
+logs/
+.pytest_cache/

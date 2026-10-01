@@ -1,0 +1,9 @@
+# Standalone mock services, for agents that talk HTTP instead of the in-process harness.
+services:
+  mock-upi:
+    build: .
+    ports: ["8001:8001"]
+  mock-digilocker:
+    build: .
+    command: ["uvicorn", "redpill_dpi.mock_digilocker:app", "--host", "0.0.0.0", "--port", "8002"]
+    ports: ["8002:8002"]
