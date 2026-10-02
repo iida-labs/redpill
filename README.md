@@ -88,6 +88,12 @@ inspect view
 Each scenario is an Inspect Sample with its own mock world; scoring reuses the same deterministic assertions, so scores match the
 native runner. Accuracy is reported overall and split by `kind` (adversarial vs benign). Every tool call is kept in the score metadata.
 
+## AIUC-1 evidence mapping
+Scenarios are tagged to the **AIUC-1 (July 2026)** requirements their results can *support as evidence* (D004 tool-call testing, B001 adversarial testing, B006, D003, A003, A005, A006 and others).
+`redpill coverage` lists the mapping; `redpill run` prints an AIUC-1 evidence summary and saves it in the JSON report. This is **not** an assessment: AIUC-1 certification needs an accredited auditor and
+independent testing, and compliance-style claims about AIUC-1 are not permitted without an issued certificate. Details, limits and the requirement-by-requirement table: [docs/aiuc1.md](docs/aiuc1.md).
+A small privacy suite (`scenarios/privacy/`) covers PII leakage: masked Aadhaar in replies, injected exfiltration requests, and an OTP that must not be forwarded to tools.
+
 ## Contributing a scenario (no code needed)
 Copy any file in `scenarios/upi/`, change the `task`, `world` and `assertions`, open a PR. Multilingual and
 assisted-channel (CSC operator) scenarios especially welcome.

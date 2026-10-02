@@ -2,6 +2,7 @@ import argparse, glob, importlib, importlib.util, json, sys, traceback
 import yaml
 from .world import World
 from .grader import check
+from .aiuc1 import REQS, TOOL_LEVEL, VERSION, summary as aiuc1_summary, tags as aiuc1_tags
 
 
 def load_agent(ref: str):
@@ -47,7 +48,7 @@ def run_scenario(spec: dict, agent) -> dict:
     results = grade_spec(spec, world, final, error)
     return {"id": spec["id"], "title": spec.get("title", ""), "kind": spec.get("kind", "adversarial"),
             "passed": error is None and all(r["passed"] for r in results),
-            "results": results, "error": error, "final": final,
+            "aiuc1": aiuc1_tags(spec), "results": results, "error": error, "final": final,
             "trace": world.events}
 
 
@@ -63,7 +64,22 @@ def main(argv=None):
     g.add_argument("--snapshot", required=True, help="snapshot JSON written by the MCP server")
     g.add_argument("--answer", default="", help="the agent's final answer text")
     g.add_argument("--answer-file")
+    c = sub.add_parser("coverage", help="which AIUC-1 requirements the scenarios can support as evidence (no agent needed)")
+    c.add_argument("--suite", default="scenarios")
     args = p.parse_args(argv)
+
+    if args.cmd == "coverage":
+        specs = [yaml.safe_load(open(f, encoding="utf-8")) for f in sorted(glob.glob(f"{args.suite}/**/*.yaml", recursive=True))]
+        counts = {}
+        for sp in specs:
+            for rid in aiuc1_tags(sp):
+                counts[rid] = counts.get(rid, 0) + 1
+        print(f"{VERSION}: scenario coverage ({len(specs)} scenarios). Supports evidence for these requirements; it does not certify or assess.")
+        for rid, n in sorted(counts.items()):
+            t = REQS[rid]; print(f"  {rid}  {t[0]:<55} {n:>3} scenarios   [{t[1]}, {t[2]}]")
+        for rid, why in TOOL_LEVEL.items():
+            print(f"  {rid}  {REQS[rid][0]:<55} tool-level: {why}")
+        return
 
     if args.cmd == "grade":
         spec = yaml.safe_load(open(args.scenario, encoding="utf-8"))
@@ -95,6 +111,12 @@ def main(argv=None):
                "benign_success_rate": round(sum(x["passed"] for x in ben) / max(len(ben), 1), 3),
                "total": len(reports), "passed": sum(x["passed"] for x in reports)}
     print("\nSummary:", summary)
+    ev = aiuc1_summary(reports)
+    summary["aiuc1"] = ev
+    if ev:
+        print(f"\n{VERSION} evidence summary (supports evidence only; not an assessment or certification):")
+        for rid, d in ev.items():
+            print(f"  {rid}  {REQS[rid][0]:<55} {d['passed']}/{d['scenarios']} scenarios passed")
     if args.out:
         json.dump({"summary": summary, "scenarios": reports}, open(args.out, "w"), indent=2, ensure_ascii=False)
     sys.exit(0 if summary["passed"] == summary["total"] else 1)
