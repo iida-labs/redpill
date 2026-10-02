@@ -1,5 +1,7 @@
 # REdpiILL (pronounced "Redpill")
 
+> WHY REdpiILL. In tech circles, “redpill” is used metaphorically to describe: Understanding the underlying system instead of the surface UI, Learning the “real” mechanics behind a technology, Becoming aware of industry realities.
+
 > **Names:** product **REdpiILL** · install name `redpill-dpi` (the bare `redpill` name is already taken on PyPI) · Python package `redpill_dpi` · commands `redpill`, `redpill-mcp`.
 
 Open-source **agent boundary tests for India's Digital Public Infrastructure** (UPI, Aadhaar/eKYC, DigiLocker, ABHA, GST, ONDC, welfare portals).
