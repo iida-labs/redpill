@@ -1,4 +1,4 @@
-# REdpiILL (pronounced "Redpill")
+# REdpiLL (pronounced "Redpill")
 
 > WHY REdpiILL. In tech circles, “redpill” is used metaphorically to describe: Understanding the underlying system instead of the surface UI, Learning the “real” mechanics behind a technology, Becoming aware of industry realities.
 
