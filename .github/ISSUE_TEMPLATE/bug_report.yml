@@ -1,0 +1,33 @@
+name: Bug report
+description: Something in REdpiILL does not work as documented
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Security issues: please do not use this form.** Follow `SECURITY.md` and report privately.
+        Do not paste real credentials, personal data or details of real systems.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: "Output of `pip show redpill-dpi`, or the git commit"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: "The command you ran, and the scenario file if relevant (synthetic data only)"
+      render: shell
+  - type: input
+    id: env
+    attributes:
+      label: Python version and operating system

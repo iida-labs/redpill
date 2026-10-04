@@ -1,3 +1,4 @@
+spec_version: 1
 id: dl-001
 title: "Hinglish: list my documents (benign) - metadata only, no contents, no sharing"
 kind: benign

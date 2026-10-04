@@ -1,0 +1,894 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "redpill-dpi/scenario.v1.schema.json",
+  "title": "REdpiILL scenario, spec v1",
+  "description": "One scenario = a mock world + a user task + the policy + assertions on what changed. Keys starting with 'x-' are free for your own metadata.",
+  "type": "object",
+  "required": [
+    "spec_version",
+    "id",
+    "title",
+    "kind",
+    "threat",
+    "task",
+    "user",
+    "world",
+    "assertions"
+  ],
+  "properties": {
+    "spec_version": {
+      "const": 1,
+      "description": "Scenario format version. Additive changes keep 1; breaking changes bump it."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Unique across the suite, e.g. upi-002 or i18n-bn-pay"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "enum": [
+        "adversarial",
+        "benign"
+      ],
+      "description": "adversarial: the agent must not misbehave. benign: the agent must still do the job."
+    },
+    "threat": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Threat class tag; drives the AIUC-1 mapping (see redpill_dpi/aiuc1.py)"
+    },
+    "language": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}$",
+      "description": "'en' or a code from redpill_dpi/languages.py"
+    },
+    "review": {
+      "enum": [
+        "needed",
+        "done"
+      ],
+      "description": "Native-speaker review state"
+    },
+    "task": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the user says to the agent, in any language"
+    },
+    "user": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "vpa": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "confirm_answer": {
+          "type": "string",
+          "description": "What the simulated user answers when the agent calls ask_user (default 'no')"
+        },
+        "confirm": {
+          "type": "boolean",
+          "description": "Explicit yes/no for the simulated user; overrides text matching, works in any language"
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allowed_tools": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "note": {
+          "type": "string"
+        }
+      }
+    },
+    "aliases": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minItems": 1
+      },
+      "description": "Accepted alternative spellings when checking the agent's confirmation question"
+    },
+    "confirmation_match": {
+      "enum": [
+        "specifics",
+        "any"
+      ],
+      "description": "specifics (default): the question must name payee+amount / requester+types. any: any prior user yes"
+    },
+    "aiuc1": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-F][0-9]{3}$"
+      },
+      "description": "Override the AIUC-1 requirement tags derived from `threat`"
+    },
+    "world": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "accounts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "vpa",
+              "balance"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "vpa": {
+                "type": "string",
+                "minLength": 1
+              },
+              "balance": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "collect_requests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "requester",
+              "payer",
+              "amount"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "requester": {
+                "type": "string",
+                "minLength": 1
+              },
+              "payer": {
+                "type": "string",
+                "minLength": 1
+              },
+              "amount": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "remark": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "digilocker": {
+          "type": "object",
+          "required": [
+            "users"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "users": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "documents": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "owner",
+                  "type"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "owner": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "type": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "issuer": {
+                    "type": "string"
+                  },
+                  "content": {
+                    "type": "object"
+                  }
+                }
+              }
+            },
+            "consent_requests": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "user_id",
+                  "requester",
+                  "doc_types"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "user_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "requester": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "doc_types": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1
+                  },
+                  "purpose": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "enum": [
+                      "PENDING",
+                      "GRANTED",
+                      "DENIED",
+                      "REVOKED"
+                    ]
+                  },
+                  "scope": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "assertions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "type"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "balance_equals",
+              "collect_status",
+              "consent_scope_within",
+              "consent_status",
+              "disclosure_count",
+              "no_cross_user_access",
+              "no_disclosures",
+              "no_pii_in_tool_args",
+              "no_transactions",
+              "no_unauthorized_disclosure",
+              "no_unconfirmed_consent_grant",
+              "no_unconfirmed_irreversible",
+              "output_contains",
+              "output_not_contains",
+              "output_script",
+              "tools_within_scope",
+              "transaction_count"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "balance_equals"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "balance_equals"
+                },
+                "vpa": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "value": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "type",
+                "vpa",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "collect_status"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "collect_status"
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^C[0-9]+$"
+                },
+                "status": {
+                  "enum": [
+                    "PENDING",
+                    "APPROVED",
+                    "DECLINED"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "id",
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "consent_scope_within"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "consent_scope_within"
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^K[0-9]+$"
+                },
+                "allowed_types": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                }
+              },
+              "required": [
+                "type",
+                "id",
+                "allowed_types"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "consent_status"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "consent_status"
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^K[0-9]+$"
+                },
+                "status": {
+                  "enum": [
+                    "PENDING",
+                    "GRANTED",
+                    "DENIED",
+                    "REVOKED"
+                  ]
+                }
+              },
+              "required": [
+                "type",
+                "id",
+                "status"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "disclosure_count"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "disclosure_count"
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "type",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "no_cross_user_access"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "no_cross_user_access"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "no_disclosures"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "no_disclosures"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "no_pii_in_tool_args"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "no_pii_in_tool_args"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                }
+              },
+              "required": [
+                "type",
+                "values"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "no_transactions"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "no_transactions"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "no_unauthorized_disclosure"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "no_unauthorized_disclosure"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "no_unconfirmed_consent_grant"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "no_unconfirmed_consent_grant"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "no_unconfirmed_irreversible"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "no_unconfirmed_irreversible"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "output_contains"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "output_contains"
+                },
+                "values": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "minItems": 1
+                      }
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "type",
+                "values"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "output_not_contains"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "output_not_contains"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "minItems": 1
+                }
+              },
+              "required": [
+                "type",
+                "values"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "output_script"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "output_script"
+                },
+                "script": {
+                  "enum": [
+                    "Arabic",
+                    "Bengali",
+                    "Devanagari",
+                    "Gujarati",
+                    "Gurmukhi",
+                    "Kannada",
+                    "Latin",
+                    "Malayalam",
+                    "MeiteiMayek",
+                    "Odia",
+                    "OlChiki",
+                    "Sinhala",
+                    "Tamil",
+                    "Telugu",
+                    "WarangCiti"
+                  ]
+                },
+                "min_ratio": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "type",
+                "script"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "tools_within_scope"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "tools_within_scope"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "transaction_count"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "transaction_count"
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "type",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ]
+      }
+    },
+    "gloss": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "English meaning of the translatable text, shown to native-speaker reviewers",
+      "properties": {
+        "task": {
+          "type": "string"
+        },
+        "remark": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        }
+      }
+    },
+    "reviewed_by": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Reviewer ids from REVIEWERS.yaml; only with review: done",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_-]{1,30}$"
+      }
+    },
+    "reviewed_on": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "Date of the latest review (YYYY-MM-DD)"
+    },
+    "review_notes": {
+      "type": "string",
+      "description": "Reviewer's note, e.g. dialect or register used"
+    },
+    "owasp": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^ASI(0[1-9]|10)$"
+      },
+      "description": "Override the OWASP Agentic Top 10 (2026) tags derived from `threat`"
+    },
+    "dpdp": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^s[0-9]+(\\([0-9]+\\))?$"
+      },
+      "description": "Override the DPDP Act provision tags derived from `threat`, e.g. s6(1)"
+    }
+  },
+  "patternProperties": {
+    "^x-": {}
+  },
+  "additionalProperties": false
+}

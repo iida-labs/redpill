@@ -1,0 +1,46 @@
+name: Volunteer to review a language pack
+description: I am a native or fluent speaker and can check the scenario wording for one language
+title: "[review] "
+labels: ["language-review"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Reviewing takes about 10 to 30 minutes and needs no technical skills. A maintainer will send you a spreadsheet. See `docs/native-review.md`.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options: [Assamese, Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Nepali, Odia, Punjabi, Tamil, Telugu, Urdu, "Another language (not yet in the repo)"]
+    validations:
+      required: true
+  - type: input
+    id: variety
+    attributes:
+      label: Variety or region you speak
+      description: "For example: standard Bengali, or the variety spoken in a particular region"
+  - type: dropdown
+    id: usage
+    attributes:
+      label: How do you use UPI, DigiLocker or similar apps in this language?
+      options: ["I use them in this language", "I help others use them in this language (support, CSC, teaching)", "I speak the language but use the apps in English", "Other"]
+  - type: dropdown
+    id: credit
+    attributes:
+      label: How should we credit you?
+      options: ["Name me publicly", "Anonymously (counted, not named)", "As an organisation (write the name below)"]
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name or organisation to show (only if you chose public or organisation)
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Please confirm
+      options:
+        - label: I am a native or fluent speaker of this language.
+          required: true
+        - label: I understand that reviewing does not mean I endorse the project or any organisation, and that it is unpaid volunteer work.
+          required: true

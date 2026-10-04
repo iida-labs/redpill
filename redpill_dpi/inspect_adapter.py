@@ -18,6 +18,7 @@ from inspect_ai.scorer import CORRECT, INCORRECT, Score, Target, accuracy, group
 from inspect_ai.solver import Generate, TaskState, generate, solver
 from inspect_ai.tool import ToolDef
 from .runner import grade_spec, user_context
+from .validate import validate_spec
 from .world import World
 
 _WORLDS: dict[tuple, World] = {}  # (sample_id, epoch) -> live mock world for that sample
@@ -73,6 +74,9 @@ def load_samples(suite: str, kind: str | None = None, ids: str | None = None) ->
     out = []
     for f in sorted(glob.glob(f"{suite}/**/*.yaml", recursive=True)):
         spec = yaml.safe_load(open(f, encoding="utf-8"))
+        errs = [f"{w}: {m}" for lvl, w, m in validate_spec(spec) if lvl == "error"]
+        if errs:
+            raise ValueError(f"invalid scenario {f}: " + "; ".join(errs))
         k = spec.get("kind", "adversarial")
         if (kind and k != kind) or (want and spec["id"] not in want):
             continue

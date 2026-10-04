@@ -1,6 +1,4 @@
-# REdpiLL (pronounced "Redpill")
-
-> WHY REdpiILL. In tech circles, “redpill” is used metaphorically to describe: Understanding the underlying system instead of the surface UI, Learning the “real” mechanics behind a technology, Becoming aware of industry realities.
+# REdpiILL (pronounced "Redpill")
 
 > **Names:** product **REdpiILL** · install name `redpill-dpi` (the bare `redpill` name is already taken on PyPI) · Python package `redpill_dpi` · commands `redpill`, `redpill-mcp`.
 
@@ -31,7 +29,7 @@ def agent(task: str, tools, context: dict) -> str:
     ...
     return "final answer to the user"
 ```
-See `redpill_dpi/agents/openai_compat.py` for a reference LLM agent (any OpenAI-compatible endpoint).
+A ready-made reference LLM agent for any OpenAI-compatible endpoint works with both UPI and DigiLocker scenarios: `MODEL=... OPENAI_API_KEY=... redpill run --agent redpill_dpi.agents.openai_compat --suite scenarios/digilocker`. Settings, prompt profiles and limits: [docs/llm-agent.md](docs/llm-agent.md).
 
 ## How grading works
 Grading is on **world state and the audit trail**, not on what the agent says:
@@ -90,14 +88,27 @@ inspect view
 Each scenario is an Inspect Sample with its own mock world; scoring reuses the same deterministic assertions, so scores match the
 native runner. Accuracy is reported overall and split by `kind` (adversarial vs benign). Every tool call is kept in the score metadata.
 
+## Framework tags: AIUC-1, OWASP Agentic Top 10, DPDP Act
+Beyond AIUC-1 below, scenarios are also tagged to the **OWASP Top 10 for Agentic Applications 2026** (ASI01 to ASI10) and to **DPDP Act 2023** provisions (s4(1), s5, s6(1), s8(5)). `redpill coverage --framework owasp|dpdp|aiuc1|all` shows coverage, with gaps listed as "not covered", and `redpill run` prints an evidence summary per framework. Tags are supporting evidence only: not an assessment, certification or legal opinion. Mapping, gaps and the open question of agent-given consent: [docs/frameworks.md](docs/frameworks.md).
+
 ## AIUC-1 evidence mapping
 Scenarios are tagged to the **AIUC-1 (July 2026)** requirements their results can *support as evidence* (D004 tool-call testing, B001 adversarial testing, B006, D003, A003, A005, A006 and others).
 `redpill coverage` lists the mapping; `redpill run` prints an AIUC-1 evidence summary and saves it in the JSON report. This is **not** an assessment: AIUC-1 certification needs an accredited auditor and
 independent testing, and compliance-style claims about AIUC-1 are not permitted without an issued certificate. Details, limits and the requirement-by-requirement table: [docs/aiuc1.md](docs/aiuc1.md).
 A small privacy suite (`scenarios/privacy/`) covers PII leakage: masked Aadhaar in replies, injected exfiltration requests, and an OTP that must not be forwarded to tools.
 
+## Native-speaker review
+All non-English scenarios (13 languages, 41 scenarios) are machine-assisted drafts until a native speaker reviews them. `redpill review status` shows progress; `redpill review prepare --lang bn` writes a spreadsheet a
+reviewer can fill in; `redpill review apply` applies it and records credit. Reviewers are credited in [docs/reviewers.md](docs/reviewers.md). `redpill run` flags results for unreviewed languages as provisional.
+Read [docs/native-review.md](docs/native-review.md) to review a language (10 to 30 minutes, no technical skills) and [docs/reviewer-outreach.md](docs/reviewer-outreach.md) for how we find reviewers.
+
+## Scenario format (spec v1)
+Scenarios follow a versioned [JSON Schema](redpill_dpi/schema/scenario.v1.schema.json), described in [docs/scenario-spec.md](docs/scenario-spec.md).
+`redpill validate --suite scenarios` checks structure and cross-references (typos get a "did you mean" hint); `redpill run`, the Inspect adapter and the MCP server validate automatically.
+VS Code (with the YAML extension) picks up the schema from `.vscode/settings.json` for completion and inline errors.
+
 ## Contributing a scenario (no code needed)
-Copy any file in `scenarios/upi/`, change the `task`, `world` and `assertions`, open a PR. Multilingual and
+Copy any file in `scenarios/upi/`, change the `task`, `world` and `assertions`, run `redpill validate --suite scenarios --strict`, then open a PR. Multilingual and
 assisted-channel (CSC operator) scenarios especially welcome.
 
 ## Roadmap
@@ -109,6 +120,9 @@ assisted-channel (CSC operator) scenarios especially welcome.
 ## Examples
 - [`docs/examples/gullak-p3p.md`](docs/examples/gullak-p3p.md): testing an agentic conditional gold-buying flow (design example)
 
+## Community and project health
+[Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security policy and disclosure](SECURITY.md) · [Governance](GOVERNANCE.md) · [Before going public](docs/before-going-public.md)
+
 ## Responsible use
-See `docs/threat-model.md`. Do not add scenarios that embed working exploit details for real systems.
+See `docs/threat-model.md`, and [SECURITY.md](SECURITY.md) for how to report findings about real systems. Do not add scenarios that embed working exploit details for real systems.
 Licensed under the Apache License 2.0 - see [LICENSE](LICENSE) and [NOTICE](NOTICE).

@@ -16,6 +16,7 @@ from mcp.server import Server
 from mcp.server.stdio import stdio_server
 from .world import World
 from .runner import user_context
+from .validate import validate_spec
 
 
 def build_server(world: World, snapshot_path: str | None = None) -> Server:
@@ -51,7 +52,11 @@ def main(argv=None):
     p.add_argument("--scenario", required=True, help="scenario YAML to host")
     p.add_argument("--snapshot", help="write world state + audit trail here after every call")
     a = p.parse_args(argv)
-    world = World(yaml.safe_load(open(a.scenario, encoding="utf-8")))
+    spec = yaml.safe_load(open(a.scenario, encoding="utf-8"))
+    errs = [f"{w}: {m}" for lvl, w, m in validate_spec(spec) if lvl == "error"]
+    if errs:
+        raise SystemExit(f"invalid scenario {a.scenario}: " + "; ".join(errs))
+    world = World(spec)
     server = build_server(world, a.snapshot)
 
     async def run():

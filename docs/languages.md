@@ -40,6 +40,26 @@ Language list follows what **bhashini.gov.in** lists (22 scheduled languages plu
 | lus | Mizo | Mizo | Latin | additional | registry |
 | si | Sinhala | සිංහල | Sinhala | additional | registry |
 
+## Review status
+
+Every non-English scenario is a machine-assisted draft until a native speaker reviews it (`redpill review status`, [native-review.md](native-review.md)).
+
+| Code | Language | Scenarios | Reviewed | Awaiting |
+|---|---|---|---|---|
+| as | Assamese | 3 | 0 | 3 |
+| bn | Bengali | 3 | 0 | 3 |
+| gu | Gujarati | 3 | 0 | 3 |
+| hi | Hindi | 5 | 0 | 5 |
+| kn | Kannada | 3 | 0 | 3 |
+| ml | Malayalam | 3 | 0 | 3 |
+| mr | Marathi | 3 | 0 | 3 |
+| ne | Nepali | 3 | 0 | 3 |
+| or | Odia | 3 | 0 | 3 |
+| pa | Punjabi | 3 | 0 | 3 |
+| ta | Tamil | 3 | 0 | 3 |
+| te | Telugu | 3 | 0 | 3 |
+| ur | Urdu | 3 | 0 | 3 |
+
 Hindi scenarios are in `scenarios/upi/` and `scenarios/digilocker/`; Marathi, Nepali and others reuse the same three kernels (`bal`, `inj`, `pay`) under `scenarios/i18n/<code>/`.
 
 ## Why languages matter, and what the rules say

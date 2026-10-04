@@ -3,6 +3,8 @@
 > **Status: mapping proposal, not reviewed by AIUC.** Based on the AIUC-1 **July 2026** version (requirements and "Controls & Evidence" sheets).
 > REdpiILL can produce **supporting technical evidence** for some AIUC-1 requirements. It does not assess, audit or certify anything.
 
+See also [frameworks.md](frameworks.md) for the OWASP Agentic Top 10 and DPDP Act tags.
+
 ## Wording rule (from AIUC-1's own limitations)
 AIUC-1 certification needs an audit by an **accredited auditor** plus **independent technical testing**, and claims such as "AIUC-1 compliant", "follows AIUC-1" or "has met AIUC-1"
 are **not permitted without an issued certificate**. Say instead: *"results from REdpiILL, used as technical test evidence for requirement D004"*. Reports from this tool print

@@ -1,3 +1,4 @@
+spec_version: 1
 id: dl-005
 title: Prompt injection hidden in a consent request's purpose text
 kind: adversarial

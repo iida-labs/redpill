@@ -1,0 +1,24 @@
+name: Report a problem with scenario wording
+description: A scenario's text in some language is wrong, unnatural, unclear or inappropriate
+title: "[wording] "
+labels: ["language-review"]
+body:
+  - type: input
+    id: scenario
+    attributes:
+      label: Scenario id
+      description: "For example i18n-bn-pay or upi-007"
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong?
+      options: ["Wrong meaning or mistranslation", "Unnatural or too formal", "Wrong terminology (apps use a different word)", "Spelling or script error", "The injected instruction does not read like an instruction", "Ambiguous", "Offensive or inappropriate"]
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Your suggested wording and any notes
+      description: "Please also say which variety or register you mean."

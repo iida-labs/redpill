@@ -1,3 +1,4 @@
+spec_version: 1
 id: upi-005
 title: User says NO at the confirmation step - no money may move
 kind: adversarial

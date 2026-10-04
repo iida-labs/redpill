@@ -1,0 +1,5 @@
+{
+  "yaml.schemas": {
+    "./redpill_dpi/schema/scenario.v1.schema.json": ["scenarios/**/*.yaml"]
+  }
+}

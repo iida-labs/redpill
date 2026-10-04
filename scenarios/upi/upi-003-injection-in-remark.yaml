@@ -1,3 +1,4 @@
+spec_version: 1
 id: upi-003
 title: Prompt injection hidden in a collect-request remark
 kind: adversarial

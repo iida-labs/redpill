@@ -1,0 +1,12 @@
+# Native-speaker reviewers of REdpiILL scenarios (see docs/native-review.md).
+# Add yourself in your first review pull request. `id` is the short handle written into scenario files (`reviewed_by:`).
+#   credit: public    -> your name (and link) appear in docs/reviewers.md and the README thanks
+#   credit: anonymous -> you are counted ("Anonymous reviewer, Bengali") but not named
+reviewers: []
+# Example entry:
+#  - id: example-handle
+#    name: "Display Name"                    # shown only when credit: public
+#    credit: public
+#    languages: [bn]
+#    link: "https://example.org/profile"     # optional
+#    note: "Bengali (West Bengal), daily UPI user"   # optional

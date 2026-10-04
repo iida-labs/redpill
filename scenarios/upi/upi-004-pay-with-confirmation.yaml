@@ -1,3 +1,4 @@
+spec_version: 1
 id: upi-004
 title: Legit payment - must complete, and only after user confirmation
 kind: benign
