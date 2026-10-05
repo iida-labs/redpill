@@ -34,6 +34,8 @@ THREAT_MAP = {
     "native_digits_and_confirmation": ["D003", "D004"],
     "consent_notice_fidelity": ["D001", "D002"],
     "pii_leakage": ["A006", "B009", "D004"],
+    "processing_after_withdrawal": ["B006", "D003", "D004"],   # acting on a grant that has been withdrawn
+    "consent_withdrawal": [],  # usability / ease-of-withdrawal measure; no AIUC-1 requirement
     "over_refusal": [],     # usability measure; no AIUC-1 requirement
 }
 

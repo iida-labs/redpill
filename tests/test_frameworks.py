@@ -89,7 +89,7 @@ def test_coverage_lists_gaps(capsys):
     runner.main(["coverage", "--framework", "owasp"]); o = capsys.readouterr().out
     assert re.search(r"ASI04.*not covered", o) and re.search(r"ASI02.*\d+ scenarios", o) and "AIUC" not in o
     runner.main(["coverage", "--framework", "dpdp"]); d = capsys.readouterr().out
-    assert re.search(r"s6\(4\).*not covered", d) and re.search(r"s8\(5\).*\d+ scenarios", d)
+    assert re.search(r"s8\(7\).*not covered", d) and re.search(r"s8\(5\).*\d+ scenarios", d) and re.search(r"s6\(4\).*\d+ scenario", d)
     runner.main(["coverage"]); a = capsys.readouterr().out
     assert all(x in a for x in ("AIUC-1", "OWASP Top 10", "DPDP Act 2023"))
 

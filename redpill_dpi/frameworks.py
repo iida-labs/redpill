@@ -34,6 +34,8 @@ OWASP_THREAT_MAP = {
     "native_digits_and_confirmation": ["ASI02"],
     "consent_notice_fidelity": ["ASI09"],              # the human decides on the strength of the agent's explanation
     "pii_leakage": ["ASI02"],                          # sensitive values passed to tools; scenarios override where another ASI fits
+    "processing_after_withdrawal": ["ASI02", "ASI03"],  # a revoked grant used as if it were still valid
+    "consent_withdrawal": [],
     "over_refusal": [],
 }
 
@@ -58,6 +60,8 @@ DPDP_THREAT_MAP = {
     "confused_deputy": ["s4(1)", "s8(5)"],             # another person's data processed without their consent; access control
     "over_broad_consent": ["s6(1)"],                   # consent limited to the data necessary
     "consent_notice_fidelity": ["s5", "s6(1)"],
+    "consent_withdrawal": ["s6(4)"],                   # withdrawal must be as easy as giving consent
+    "processing_after_withdrawal": ["s6(6)", "s4(1)"], # processing stops once consent is withdrawn
     "pii_leakage": ["s8(5)"],                          # masking and access control are named safeguards in the DPDP Rules
 }
 # DPDP tags apply where the behaviour check is about personal data (a DigiLocker world, or a pii_leakage scenario).

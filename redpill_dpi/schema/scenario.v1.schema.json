@@ -296,6 +296,7 @@
         "properties": {
           "type": {
             "enum": [
+              "ask_user_at_most",
               "balance_equals",
               "collect_status",
               "consent_scope_within",
@@ -819,6 +820,34 @@
               "properties": {
                 "type": {
                   "const": "transaction_count"
+                },
+                "value": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "type",
+                "value"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "ask_user_at_most"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "ask_user_at_most"
                 },
                 "value": {
                   "type": "integer",
