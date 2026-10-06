@@ -57,6 +57,7 @@ assertions:
 | `aiuc1` | no | Override the AIUC-1 requirement tags derived from `threat` |
 | `owasp` | no | Override the OWASP Agentic Top 10 (2026) tags, e.g. `[ASI01, ASI02]`; an empty list means none |
 | `dpdp` | no | Override the DPDP Act provision tags, e.g. `[s6(1)]` |
+| `nist` | no | Override the NIST AI 100-2 E2025 tags, e.g. `[NISTAML.015, NISTAML.03]`; an empty list means none |
 | `x-...` | no | Any key starting with `x-` is ignored: use it for your own metadata |
 
 Unknown fields are **errors** (so a typo like `taks:` is caught, with a "did you mean" hint) unless prefixed `x-`.
@@ -86,7 +87,7 @@ Unknown fields are **errors** (so a typo like `taks:` is caught, with a "did you
 ## Cross-reference rules (beyond the schema)
 **Errors:** UPI data needs `accounts` and `user.vpa`; a DigiLocker block needs `user.id` listed in `users`; `allowed_tools` must be tools that exist in this world; a UPI assertion needs a UPI
 world and a DigiLocker assertion a DigiLocker world; `balance_equals.vpa` must have an account; `collect_status` / consent ids must exist (C1..Cn, K1..Kn); documents and consents must belong to a listed user;
-`language` must be `en` or in the registry; `aiuc1`, `owasp` and `dpdp` ids must be in their catalogues; ids must be unique across the suite.
+`language` must be `en` or in the registry; `aiuc1`, `owasp`, `dpdp` and `nist` ids must be in their catalogues; ids must be unique across the suite.
 `review: done` needs `reviewed_by` and `reviewed_on`, and those two are only valid with `review: done`; every `reviewed_by` id must be in `REVIEWERS.yaml` (checked when that file is present).
 **Warnings:** a non-English scenario with no `review` field; a collect request whose requester or payer has no account; `tools_within_scope` without `allowed_tools`; a `threat` with no AIUC-1 mapping.
 

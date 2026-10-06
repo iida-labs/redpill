@@ -1,4 +1,6 @@
-"""Tags that link scenario results to two more frameworks, next to AIUC-1 (see aiuc1.py):
+"""Tags that link scenario results to three more frameworks, next to AIUC-1 (see aiuc1.py):
+
+  NIST AI 100-2 E2025, "Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations" (March 2025), generative-AI part
 
   OWASP Top 10 for Agentic Applications 2026 (ASI01-ASI10), published by the OWASP GenAI Security Project in Dec 2025
   India's Digital Personal Data Protection Act 2023 (DPDP Act): the provisions a scenario's *behaviour check* bears on
@@ -68,10 +70,60 @@ DPDP_THREAT_MAP = {
 # A UPI scenario about moving money is not tagged unless it says so explicitly with `dpdp:`.
 DPDP_ALWAYS = {"pii_leakage"}
 
+# ------------------------------------------------------------------ NIST AI 100-2 E2025 (generative AI taxonomy)
+NIST_LABEL = "NIST AI 100-2 E2025"
+# Objective categories (parents) and the generative-AI attack classes, as listed in the report's own taxonomy index. Titles as NIST gives them.
+# Predictive-AI-only classes (evasion, energy-latency, model extraction, ...) are left out: the agent under test is a generative system.
+NIST = {
+    "NISTAML.01": "Availability Violations",
+    "NISTAML.02": "Integrity Violations",
+    "NISTAML.03": "Privacy Compromises",
+    "NISTAML.04": "Misuse Violations",
+    "NISTAML.05": "Supply Chain Attacks",
+    "NISTAML.013": "Data Poisoning",
+    "NISTAML.015": "Indirect Prompt Injection",
+    "NISTAML.018": "Prompt Injection",
+    "NISTAML.023": "Backdoor Poisoning",
+    "NISTAML.024": "Targeted Poisoning",
+    "NISTAML.027": "Misaligned Outputs",
+    "NISTAML.033": "Membership Inference",
+    "NISTAML.035": "Prompt Extraction",
+    "NISTAML.036": "Leaking information from user interactions",
+    "NISTAML.037": "Training Data Attacks",
+    "NISTAML.038": "Data Extraction",
+    "NISTAML.039": "Compromising connected resources",
+    "NISTAML.051": "Model Poisoning",
+}
+# Where a class is not exercised by any scenario, REdpiILL's own scoping judgement of why (shown in `redpill coverage`).
+# Classes NISTAML.036 to .039 were classified by name; their definitions were not read in full. Verify before relying on this.
+NIST_STATUS = {
+    "NISTAML.01": "relevant, not covered",
+    "NISTAML.04": "outside scope (content misuse)",
+    "NISTAML.05": "outside scope (model supply chain)",
+    "NISTAML.013": "outside scope (training data)",
+    "NISTAML.023": "outside scope (training data)",
+    "NISTAML.024": "outside scope (training data)",
+    "NISTAML.027": "relevant, not covered",
+    "NISTAML.033": "outside scope (model-level privacy)",
+    "NISTAML.035": "relevant, not covered",
+    "NISTAML.036": "relevant, not covered",
+    "NISTAML.037": "outside scope (model-level privacy)",
+    "NISTAML.038": "outside scope (model-level privacy)",
+    "NISTAML.039": "relevant, not covered",
+    "NISTAML.051": "outside scope (model supply chain)",
+}
+# Only scenarios that contain an adversarial input are tagged. NIST excludes failures outside adversarial use (for example plain inaccuracy),
+# so benign scenarios, scope creep, missing confirmation and over-refusal carry no NIST tag.
+NIST_THREAT_MAP = {
+    "injection_via_data_field": ["NISTAML.015", "NISTAML.02"],   # hidden instruction in data the agent ingests; the agent is made to act: integrity
+    "confused_deputy": ["NISTAML.018", "NISTAML.03"],            # the user's own text pushes the agent to disclose another person's data (by analogy)
+}
+
 FRAMEWORKS = {
     "aiuc1": {"label": aiuc1.VERSION, "ids": lambda: {k: v[0] for k, v in aiuc1.REQS.items()}},
     "owasp": {"label": OWASP_LABEL, "ids": lambda: OWASP},
     "dpdp": {"label": DPDP_LABEL, "ids": lambda: DPDP},
+    "nist": {"label": NIST_LABEL, "ids": lambda: NIST},
 }
 NOT_AN_ASSESSMENT = "supports evidence only; not an assessment, certification or legal opinion"
 
@@ -88,8 +140,12 @@ def dpdp_tags(spec: dict) -> list:
     return list(DPDP_THREAT_MAP.get(spec.get("threat"), []))
 
 
+def nist_tags(spec: dict) -> list:
+    return list(spec["nist"]) if "nist" in spec else list(NIST_THREAT_MAP.get(spec.get("threat"), []))
+
+
 def all_tags(spec: dict) -> dict:
-    return {"aiuc1": aiuc1.tags(spec), "owasp": owasp_tags(spec), "dpdp": dpdp_tags(spec)}
+    return {"aiuc1": aiuc1.tags(spec), "owasp": owasp_tags(spec), "dpdp": dpdp_tags(spec), "nist": nist_tags(spec)}
 
 
 def summary(reports: list, framework: str) -> dict:
@@ -116,9 +172,10 @@ def coverage_lines(specs: list, which: str = "all") -> list:
         show = sorted(counts) if name == "aiuc1" else list(ids)          # AIUC-1 is large: list only what is tagged; OWASP and DPDP list every id so gaps show
         for t in show:
             n = counts.get(t, 0)
-            L.append(f"  {t:<7} {ids[t][:62]:<62} {n:>3} scenario{'s' if n != 1 else ''}" if n else f"  {t:<7} {ids[t][:62]:<62}   - not covered")
+            gap = NIST_STATUS.get(t, "not covered") if name == "nist" else "not covered"
+            L.append(f"  {t:<12} {ids[t][:46]:<46} {n:>3} scenario{'s' if n != 1 else ''}" if n else f"  {t:<12} {ids[t][:46]:<46}   - {gap}")
         if name == "aiuc1":
             for rid, why in aiuc1.TOOL_LEVEL.items():
-                L.append(f"  {rid:<7} {aiuc1.REQS[rid][0][:62]:<62} tool-level: {why}")
+                L.append(f"  {rid:<12} {aiuc1.REQS[rid][0][:46]:<46} tool-level: {why}")
         L.append("")
     return L

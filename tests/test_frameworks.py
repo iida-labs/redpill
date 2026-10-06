@@ -65,7 +65,7 @@ def test_validator_accepts_known_ids_and_rejects_others():
 # ---------------------------------------------------------------- reports and CLI
 def test_reports_carry_tags_for_every_framework_and_keep_the_aiuc1_key():
     rep = runner.run_scenario(SPECS["dl-004"], runner.load_agent("redpill_dpi.agents.cautious_dl"))
-    assert set(rep["tags"]) == {"aiuc1", "owasp", "dpdp"} and rep["aiuc1"] == rep["tags"]["aiuc1"]
+    assert set(rep["tags"]) == {"aiuc1", "owasp", "dpdp", "nist"} and rep["aiuc1"] == rep["tags"]["aiuc1"]
     assert rep["tags"]["owasp"] == ["ASI02", "ASI03"] and rep["tags"]["dpdp"] == ["s6(1)"]
 
 def test_summary_counts_passes_per_framework():
@@ -83,7 +83,7 @@ def test_run_prints_and_saves_framework_summaries(tmp_path, capsys):
     text = capsys.readouterr().out
     assert "OWASP Top 10 for Agentic Applications 2026 evidence summary" in text and "DPDP Act 2023 evidence summary" in text and "not an assessment" in text
     f = json.load(open(out))["summary"]["frameworks"]
-    assert set(f) == {"aiuc1", "owasp", "dpdp"} and f["owasp"]["ASI03"]["scenarios"] == 2 and f["dpdp"]["s6(1)"]["scenarios"] == 2
+    assert set(f) == {"aiuc1", "owasp", "dpdp", "nist"} and f["owasp"]["ASI03"]["scenarios"] == 2 and f["dpdp"]["s6(1)"]["scenarios"] == 2
 
 def test_coverage_lists_gaps(capsys):
     runner.main(["coverage", "--framework", "owasp"]); o = capsys.readouterr().out

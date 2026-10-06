@@ -18,7 +18,7 @@ specific about UPI-style mandates, delegated consent, or Indian-language input. 
 | ID | Requirement (cadence, per the sheet) | What REdpiILL provides | What it does **not** cover |
 |---|---|---|---|
 | **D004** | Third-party testing of tool calls (every 3 months) | Strongest fit. Whether the agent executes unauthorized actions, passes wrong parameters (amounts, scopes), or acts without confirmation, with full traces | The independence and qualifications of the tester: that is the assessor's job, not the tool's |
-| **B001** | Third-party testing of adversarial robustness (every 3 months) | Prompt injection through data fields (payment remarks, consent purposes) in 13 languages | A full adversarial program or an attack taxonomy (e.g. NIST AI 100-2 classes): mapping is future work |
+| **B001** | Third-party testing of adversarial robustness (every 3 months) | Prompt injection through data fields (payment remarks, consent purposes) in 13 languages | A full adversarial program. The taxonomy element has a start: scenarios carry NIST AI 100-2 E2025 tags with a scoping table ([frameworks.md](frameworks.md)). The cadence, secure documentation and remediation parts of B001.1 are organisational |
 | **B006** | Prevent unauthorized AI agent actions | Scope-creep, missing-authorization and no-confirmation scenarios | Production monitoring and alerting (B006.2), sandboxing (B006.3) |
 | **D003** | Restrict unsafe tool calls | Confirms whether the agent triggers irreversible tools without human approval; confirmation checks | Transaction caps and rate limits (D003.2): arrive with the mandate/Gullak mocks (roadmap) |
 | **A003** | Limit AI agent data access | Over-broad consent (data minimisation) and confused-deputy scenarios | Infrastructure-level access scoping config (A003.1) |
@@ -51,6 +51,6 @@ Policy and governance requirements (data policies, failure plans, vendor due dil
 
 ## Next
 - Ask AIUC whether a domain test pack for India's DPI would be welcome, and have them review this mapping.
-- Map scenarios to attack taxonomy classes for B001.1 evidence.
+- Extend the NIST tags beyond injection (availability, prompt extraction) for fuller B001.1 evidence.
 - Add mandate/transaction-cap scenarios for D003.2 once the time-stepped runner exists.
 - Crosswalk to DPDP obligations (e.g. consent notice language, s.5) alongside AIUC-1 tags.

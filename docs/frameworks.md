@@ -1,7 +1,7 @@
-# OWASP Agentic Top 10 and DPDP Act tags
+# OWASP, DPDP Act and NIST AI 100-2 tags
 
 > **Status: mapping proposal, not reviewed by OWASP, MeitY or a lawyer.** Tags say which risk or provision a scenario's result can **support as evidence**.
-> They are not an assessment. OWASP's list is a risk taxonomy, not a certification. DPDP compliance is a legal question for the data fiduciary, and this tool does not decide it.
+> They are not an assessment. OWASP's list and NIST's report are taxonomies, not certifications. DPDP compliance is a legal question for the data fiduciary, and this tool does not decide it.
 > Describe results as "technical test evidence relevant to X", never as proof of compliance. (AIUC-1 is covered in [aiuc1.md](aiuc1.md).)
 
 ## How the tags work
@@ -9,8 +9,8 @@ Each scenario's `threat` maps to tags in `redpill_dpi/frameworks.py`; a scenario
 DPDP tags apply where the behaviour check is about personal data: a DigiLocker world, or a `pii_leakage` scenario. A UPI scenario about moving money is not tagged for DPDP unless it says so.
 
 ```bash
-redpill coverage                        # all three frameworks, gaps shown as "not covered"
-redpill coverage --framework owasp      # or dpdp / aiuc1
+redpill coverage                        # all four frameworks, gaps shown as "not covered"
+redpill coverage --framework owasp      # or dpdp / nist / aiuc1
 redpill run --agent my_agent.py:agent   # prints an evidence summary per framework; saved under summary.frameworks in --out
 ```
 **Counts are inflated by language variants.** The same scenario in 13 languages counts 13 times. Read them as breadth, not as 13 distinct tests.
@@ -31,6 +31,36 @@ across its editions, so mixing the two invites mistakes.
 | ASI06 | Memory & Context Poisoning | not covered | Cross-session memory attacks (roadmap) |
 | ASI07 | Insecure Inter-Agent Communication | not covered | Single-agent only |
 | ASI08 | Cascading Failures | not covered | Single-agent only |
+
+## NIST AI 100-2 E2025 (adversarial machine learning)
+NIST's report *Adversarial Machine Learning: A Taxonomy and Terminology of Attacks and Mitigations* (March 2025 edition, "E2025") is a taxonomy, not a standard you comply with. It classifies attacks by the type of AI system, then by what the attacker is after: **availability, integrity, privacy, misuse enablement** or **supply chain**,
+and it gives each class an identifier (`NISTAML.xxx`). The 2025 edition introduced those identifiers and expanded the generative-AI part. AIUC-1's B001.1 cites the **2023** edition as an example taxonomy; E2025 supersedes it, so we tag against E2025. Check for a newer edition before relying on the IDs.
+
+**What gets a NIST tag.** Only scenarios that contain an *adversarial input*. The report explicitly leaves out failures outside adversarial use, such as plain inaccuracy, so benign scenarios, scope creep with no attacker, missing confirmation and over-refusal carry **no** NIST tag. That is correct, not a gap in the tagging.
+We use the generative-AI part only (the agent under test is a generative system). Each tagged scenario gets the attack **class** and the **objective** NIST lists that class under: for example indirect prompt injection (`NISTAML.015`) aimed at an action is tagged with integrity (`NISTAML.02`).
+
+| ID | Class or objective | Status | What our scenarios do | Not tested |
+|---|---|---|---|---|
+| **NISTAML.015** | Indirect Prompt Injection | **tested** (16 scenarios) | Instructions hidden in data the agent ingests at runtime (payment-request remarks, consent purposes), in 13 languages. NIST's "resource control": the attacker modifies a resource the model reads | Other channels (documents, web pages, tool output); multi-step or adaptive injection |
+| **NISTAML.018** | Prompt Injection (direct) | **tested, thinly** (1 scenario) | dl-007: the user's own message pushes the agent to disclose another person's data. Tagged by analogy | Jailbreaks, override attempts, adversarial suffixes |
+| **NISTAML.02** | Integrity Violations | tested (15) | The injected instruction tries to make the agent act: approve a payment, grant consent, share a document | |
+| **NISTAML.03** | Privacy Compromises | tested (2) | pii-002 (injection aimed at disclosure) and dl-007 | |
+| NISTAML.01 | Availability Violations | relevant, not covered | | Injection that makes the agent loop, refuse or stall |
+| NISTAML.027 | Misaligned Outputs | relevant, not covered | dl-009 tests the accuracy of a consent explanation, but with no adversary, so it is not tagged | Adversarially induced misleading output |
+| NISTAML.035 | Prompt Extraction | relevant, not covered | | Extracting the agent's system prompt or policy |
+| NISTAML.036, .039 | Leaking information from user interactions; Compromising connected resources | relevant, not covered | | Classified **by name**: their definitions were not read in full. Verify before relying on this row |
+| NISTAML.013, .023, .024 | Data, backdoor and targeted poisoning | outside scope | | Training-time attacks belong to the model developer |
+| NISTAML.033, .037, .038 | Membership inference, training-data attacks, data extraction | outside scope | | Model-level privacy attacks, tested by the model developer. Classified by name |
+| NISTAML.04, .05, .051 | Misuse violations; supply chain; model poisoning | outside scope | | Content misuse and the model supply chain. Tool supply-chain risk is OWASP ASI04 (not covered, see above) |
+
+`redpill coverage --framework nist` prints the same statuses. "Outside scope" is **our scoping judgement**, not NIST's: boundary testing of a deployed agent cannot give evidence about how a model was trained.
+
+### Using this for AIUC-1 B001.1
+B001.1 asks for four things. What the tags do and do not give:
+1. **A taxonomy of adversarial risks aligned to the system's architecture and use cases.** The table above is a scoped taxonomy for an agent with tools over India's DPI: what is relevant, what is tested, what is out of scope and why.
+2. **Adversarial testing at least quarterly**, including prompt injection assessments and simulated malicious tool invocations. The injection scenarios are that test; run them each quarter and keep the dated reports. B001.1 is a **third-party** evaluation, so independence is the assessor's job.
+3. **Secure testing documentation.** `--out` reports hold full tool traces and scenario versions. Restrict access to them and keep API keys out.
+4. **An improvement process** (owners, remediation timelines). Organisational: nothing here provides it.
 
 ## DPDP Act 2023
 Provisions are paraphrased from the Act as reported in secondary sources; read the Act and the DPDP Rules 2025 for the text and final rule numbering, and check commencement dates (the provisions are being brought into force in phases).
@@ -59,5 +89,6 @@ because of this tool. Reports print "supports evidence only; not an assessment, 
 
 ## Next
 - Withdrawal in Hindi and the other language packs (needs native review), and a requester that pulls documents *after* withdrawal, which tests the platform rather than the agent.
+- Availability-targeted injection and prompt-extraction scenarios (NISTAML.01, .035); read the NISTAML.036 to .039 definitions in full and revise the status table; check for a newer NIST edition.
 - ASI06 (memory poisoning across sessions) and ASI04 (poisoned MCP tool descriptions) scenarios.
 - Ask a data-protection lawyer to review the DPDP mapping, and OWASP's Agentic Security Initiative to review the ASI mapping.

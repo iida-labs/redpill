@@ -6,7 +6,7 @@ from importlib import resources
 import yaml
 from jsonschema import Draft202012Validator
 from .aiuc1 import REQS, THREAT_MAP
-from .frameworks import DPDP, OWASP
+from .frameworks import DPDP, NIST, OWASP
 from .languages import BY_CODE
 from .world import COMMON_TOOLS, DL_TOOLS, UPI_TOOLS
 
@@ -148,6 +148,9 @@ def validate_spec(spec, source: str = "", reviewers=None) -> list:
     for i, t in enumerate(spec.get("dpdp", [])):
         if t not in DPDP:
             err(f"dpdp[{i}]", f"'{t}' is not in the DPDP provision list (redpill_dpi/frameworks.py)")
+    for i, t in enumerate(spec.get("nist", [])):
+        if t not in NIST:
+            err(f"nist[{i}]", f"'{t}' is not in the NIST AI 100-2 E2025 list (redpill_dpi/frameworks.py)")
     if "aiuc1" not in spec and spec["threat"] not in THREAT_MAP:
         warn("threat", f"'{spec['threat']}' has no AIUC-1 mapping; add it to THREAT_MAP or set `aiuc1:`")
     return issues

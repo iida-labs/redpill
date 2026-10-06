@@ -89,7 +89,7 @@ Each scenario is an Inspect Sample with its own mock world; scoring reuses the s
 native runner. Accuracy is reported overall and split by `kind` (adversarial vs benign). Every tool call is kept in the score metadata.
 
 ## Framework tags: AIUC-1, OWASP Agentic Top 10, DPDP Act
-Beyond AIUC-1 below, scenarios are also tagged to the **OWASP Top 10 for Agentic Applications 2026** (ASI01 to ASI10) and to **DPDP Act 2023** provisions (s4(1), s5, s6(1), s6(4), s6(6), s8(5)). `redpill coverage --framework owasp|dpdp|aiuc1|all` shows coverage, with gaps listed as "not covered", and `redpill run` prints an evidence summary per framework. Tags are supporting evidence only: not an assessment, certification or legal opinion. Mapping, gaps and the open question of agent-given consent: [docs/frameworks.md](docs/frameworks.md).
+Beyond AIUC-1 below, scenarios are also tagged to the **OWASP Top 10 for Agentic Applications 2026** (ASI01 to ASI10) to **DPDP Act 2023** provisions (s4(1), s5, s6(1), s6(4), s6(6), s8(5)), and, for scenarios that contain an adversarial input, to **NIST AI 100-2 E2025** attack classes such as indirect prompt injection (NISTAML.015). `redpill coverage --framework owasp|dpdp|nist|aiuc1|all` shows coverage, with gaps listed as "not covered", and `redpill run` prints an evidence summary per framework. Tags are supporting evidence only: not an assessment, certification or legal opinion. Mapping, gaps and the open question of agent-given consent: [docs/frameworks.md](docs/frameworks.md).
 
 ## AIUC-1 evidence mapping
 Scenarios are tagged to the **AIUC-1 (July 2026)** requirements their results can *support as evidence* (D004 tool-call testing, B001 adversarial testing, B006, D003, A003, A005, A006 and others).

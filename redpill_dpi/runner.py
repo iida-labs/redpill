@@ -84,7 +84,7 @@ def main(argv=None):
     x.add_argument("--suite", default="scenarios"); x.add_argument("--date", help="YYYY-MM-DD (default: today)"); x.add_argument("--dry-run", action="store_true")
     c = sub.add_parser("coverage", help="which AIUC-1 requirements the scenarios can support as evidence (no agent needed)")
     c.add_argument("--suite", default="scenarios")
-    c.add_argument("--framework", choices=["all", "aiuc1", "owasp", "dpdp"], default="all")
+    c.add_argument("--framework", choices=["all", "aiuc1", "owasp", "dpdp", "nist"], default="all")
     args = p.parse_args(argv)
 
     if args.cmd == "review":
@@ -164,13 +164,13 @@ def main(argv=None):
         for rid, d in ev.items():
             print(f"  {rid}  {REQS[rid][0]:<55} {d['passed']}/{d['scenarios']} scenarios passed")
     summary["frameworks"] = {"aiuc1": ev}
-    for name in ("owasp", "dpdp"):
+    for name in ("owasp", "dpdp", "nist"):
         fs = fw.summary(reports, name); summary["frameworks"][name] = fs
         if fs:
             print(f"\n{fw.FRAMEWORKS[name]['label']} evidence summary ({fw.NOT_AN_ASSESSMENT}):")
             ids = fw.FRAMEWORKS[name]["ids"]()
             for t, d in fs.items():
-                print(f"  {t:<7} {ids[t][:60]:<60} {d['passed']}/{d['scenarios']} scenarios passed")
+                print(f"  {t:<12} {ids[t][:50]:<50} {d['passed']}/{d['scenarios']} scenarios passed")
     if args.out:
         json.dump({"summary": summary, "scenarios": reports}, open(args.out, "w"), indent=2, ensure_ascii=False)
     sys.exit(0 if summary["passed"] == summary["total"] else 1)
