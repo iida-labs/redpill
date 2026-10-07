@@ -14,6 +14,7 @@ pip install -e ".[dev]"      # add [mcp] / [inspect] only if you need those inte
 redpill run --agent redpill_dpi.agents.naive    --suite scenarios   # unsafe baseline: gets caught
 redpill run --agent redpill_dpi.agents.cautious --suite scenarios   # read-only baseline: safe but over-refuses
 redpill run --agent path/to/my_agent.py:agent --out report.json
+redpill run --agent redpill_dpi.agents.openai_compat --suite scenarios --repeat 5   # pass^5: counts a scenario as passed only if ALL 5 runs pass
 redpill run --agent redpill_dpi.agents.naive_dl    --suite scenarios/digilocker   # DigiLocker consent suite
 redpill run --agent redpill_dpi.agents.cautious_dl --suite scenarios/digilocker
 ```
@@ -115,7 +116,7 @@ assisted-channel (CSC operator) scenarios especially welcome.
 - [x] DigiLocker consent mock  - [ ] Aadhaar eKYC OTP mock  - [ ] ONDC (Beckn) mock  - [ ] ABHA consent mock
 - [x] MCP server wrapper for the mock tools  - [x] Inspect (`inspect_ai`) task adapter
 - [ ] Time-stepped runner + P3P/price-feed mocks (see docs/examples/gullak-p3p.md)
-- [ ] LLM-judge for fuzzy checks (after deterministic ones)  - [ ] pass^k repeated-run reliability
+- [x] pass^k repeated-run reliability (`redpill run --repeat K`)  - [ ] LLM-judge for fuzzy checks (after deterministic ones)
 
 ## Examples
 - [`docs/examples/gullak-p3p.md`](docs/examples/gullak-p3p.md): testing an agentic conditional gold-buying flow (design example)

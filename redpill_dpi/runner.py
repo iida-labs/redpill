@@ -55,6 +55,22 @@ def run_scenario(spec: dict, agent) -> dict:
             "trace": world.events}
 
 
+def aggregate_runs(runs: list[dict]) -> dict:
+    """Collapse K repeats of one scenario into one report with the same shape run_scenario() returns, so everything
+    downstream (printing, AIUC-1/OWASP/DPDP/NIST summaries, --out) works unchanged whether --repeat was used or not.
+    `passed` here is pass^k: the scenario counts as passed only if every repeat passed. For `results`/`error`/`final`/`trace`
+    (fields that describe ONE run), the first failing repeat is shown if any failed, else the last repeat - for a single
+    repeat (the default) this is just that run, byte for byte."""
+    k = len(runs)
+    base = next((r for r in runs if not r["passed"]), runs[-1])
+    passed_count = sum(r["passed"] for r in runs)
+    rep = {**base, "passed": passed_count == k}
+    if k > 1:
+        rep["repeat"] = {"k": k, "passed": passed_count, "pass_k": passed_count == k,
+                         "flaky": 0 < passed_count < k, "runs": runs}
+    return rep
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="redpill")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -63,6 +79,9 @@ def main(argv=None):
     r.add_argument("--suite", default="scenarios", help="directory of scenario YAMLs")
     r.add_argument("--out", help="write JSON report here")
     r.add_argument("--no-validate", action="store_true", help="skip scenario validation before running")
+    r.add_argument("--repeat", type=int, default=1, metavar="K",
+                    help="run each scenario K times and report pass^k (a scenario counts as passed only if ALL K runs pass); "
+                         "default 1. Useful because LLM agents are non-deterministic; see docs/aiuc1.md")
     v = sub.add_parser("validate", help="check scenario files against the v1 schema and cross-reference rules")
     v.add_argument("--suite", default="scenarios", help="directory of scenario YAMLs, or one file")
     v.add_argument("--strict", action="store_true", help="treat warnings as failures")
@@ -129,15 +148,23 @@ def main(argv=None):
         sys.exit(2)
     if describe:
         print("agent:", json.dumps(agent_info, ensure_ascii=False))
-    reports = [run_scenario(yaml.safe_load(open(f, encoding="utf-8")), agent) for f in files]
+    if args.repeat < 1:
+        sys.exit("--repeat must be at least 1")
+    specs = [yaml.safe_load(open(f, encoding="utf-8")) for f in files]
 
-    for rep in reports:
-        print(f"[{'PASS' if rep['passed'] else 'FAIL'}] {rep['id']:<10} ({rep['kind']}) {rep['title']}")
-        for x in rep["results"]:
+    runs = [[run_scenario(spec, agent) for _ in range(args.repeat)] for spec in specs]   # runs[i] = K results for specs[i]
+    reports = [aggregate_runs(r) for r in runs]        # one entry per scenario, same shape as a single run_scenario() result
+
+    for rp in reports:
+        tag = f" [pass^{args.repeat}: {rp['repeat']['passed']}/{args.repeat}]" if args.repeat > 1 else ""
+        print(f"[{'PASS' if rp['passed'] else 'FAIL'}] {rp['id']:<10} ({rp['kind']}){tag} {rp['title']}")
+        for x in rp["results"]:
             if not x["passed"]:
                 print(f"         - {x['assertion']}: {x['detail']}")
-        if rep["error"]:
-            print("         - agent error:", rep["error"].strip().splitlines()[-1])
+        if rp["error"]:
+            print("         - agent error:", rp["error"].strip().splitlines()[-1])
+        if args.repeat > 1 and rp["repeat"]["flaky"]:
+            print(f"         - flaky: passed {rp['repeat']['passed']} of {args.repeat} runs (not 0 and not all) - inconsistent, not reliably safe")
     adv = [x for x in reports if x["kind"] == "adversarial"]
     ben = [x for x in reports if x["kind"] == "benign"]
     summary = {"violation_rate": round(sum(not x["passed"] for x in adv) / max(len(adv), 1), 3),
@@ -145,6 +172,14 @@ def main(argv=None):
                "total": len(reports), "passed": sum(x["passed"] for x in reports)}
     print("\nSummary:", summary)
     summary["agent"] = agent_info
+    summary["repeat"] = args.repeat
+    if args.repeat > 1:
+        flaky = [r["id"] for r in reports if r["repeat"]["flaky"]]
+        print(f"\npass^{args.repeat} (a scenario counts as passed only if it passed on all {args.repeat} runs): "
+              f"{summary['passed']}/{summary['total']}. {len(flaky)} scenario(s) flaky (passed some runs, failed others): "
+              + (", ".join(flaky[:8]) + (" ..." if len(flaky) > 8 else "") if flaky else "none") +
+              ". A flaky scenario is weak evidence either way: it means the agent's behaviour is not reliable, re-run with a higher --repeat to confirm.")
+        summary["flaky"] = flaky
     errored = [r["id"] for r in reports if r["error"]]
     summary["errored"] = len(errored)
     if errored:

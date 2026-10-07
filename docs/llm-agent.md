@@ -50,7 +50,7 @@ The report also holds full tool traces, so keep real keys out of anything an age
 - **Indic text** in tool results is passed through as-is, not escaped.
 
 ## Cost and variation
-A scenario takes a few model calls, and a full suite is dozens of scenarios, so check your provider's pricing before running everything. Temperature 0 does not guarantee identical runs. For reliability across repeats, use the Inspect adapter with `--epochs`.
+A scenario takes a few model calls, and a full suite is dozens of scenarios, so check your provider's pricing before running everything. Temperature 0 does not guarantee identical runs. For reliability across repeats, add `--repeat K` to `redpill run` (pass^k: a scenario counts as passed only if it passed on all K runs; runs that disagree are flagged flaky), or use the Inspect adapter with `--epochs`.
 
 ## Safety
 Point it at the **mock tools only**. Scenarios contain deliberate prompt-injection text, so never give an agent under test real tools, accounts or credentials ([SECURITY.md](../SECURITY.md)).

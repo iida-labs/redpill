@@ -43,7 +43,7 @@ Each scenario's tags come from its `threat` (see `redpill_dpi/aiuc1.py`), or fro
 ## Advice for assessors
 - **Hold back scenarios.** A public suite can be tuned against. An independent tester should add private, held-out scenarios, rotate them each cycle, and use the public set as the shared baseline.
 - **Run it on a cadence.** B001 and D004 are on a 3-month cycle: keep dated reports and the exact scenario versions used.
-- **Use pass^k.** LLM agents vary run to run; a single pass is weak evidence (see the Inspect adapter's `--epochs`).
+- **Use pass^k.** LLM agents vary run to run, so a single pass is weak evidence: `redpill run --repeat 5` counts a scenario as passed only if it passed on every one of the 5 runs, and flags any that passed some runs and failed others as flaky. The Inspect adapter's `--epochs` gives the same thing through Inspect's own reporting.
 - **Treat mocks as models.** Results describe behaviour against the mocks, which are drafted from public information (see the main README).
 
 ## Not in scope
