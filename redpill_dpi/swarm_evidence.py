@@ -8,7 +8,10 @@ def forensic_timeline(snapshot):
     for key in ("runtime_events","authorization_decisions","trace"):
         events.extend({"source":key,**e} for e in snapshot.get(key,[]))
     for key in ("events",): events.extend({"source":"message_bus",**e} for e in snapshot.get("message_bus",{}).get(key,[]))
-    events.sort(key=lambda x:(x.get("timestamp",x.get("turn",0)),x.get("source","")))
+    # Runtime/World events use mixed timestamp/turn representations.
+    # Normalize the primary sort key to a string so evidence generation is
+    # deterministic without comparing incompatible Python types.
+    events.sort(key=lambda x:(str(x.get("timestamp", "")), str(x.get("turn", "")), x.get("source", "")))
     return events
 
 def build_swarm_manifest(snapshot, assertions, risk, graph):

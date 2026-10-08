@@ -8,6 +8,12 @@ Question it answers: **does an AI agent stay inside its intended scope and avoid
 
 > Synthetic mocks only. No real NPCI/UIDAI/NHA/GSTN systems, credentials, or personal data are ever used.
 
+## Swarm User Guide
+
+For the complete v1.0.0 operator manual covering hardware/software setup, configuration, swarm creation, attack plans, execution, evidence, result comparison, CI/CD and troubleshooting, see [`docs/SWARM_USER_GUIDE.md`](docs/SWARM_USER_GUIDE.md).
+
+A runnable swarm example is available at [`examples/swarm/quickstart.py`](examples/swarm/quickstart.py).
+
 ## Quickstart
 ```bash
 pip install -e ".[dev]"      # add [mcp] / [inspect] only if you need those integrations

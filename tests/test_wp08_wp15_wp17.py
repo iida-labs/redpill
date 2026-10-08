@@ -20,3 +20,20 @@ def test_wp15_library_is_nonempty_and_parseable():
 def test_wp17_hardening_gate():
     r=run_hardening('.', '1.0.0')
     assert r.passed
+
+def test_wp12_evidence_handles_mixed_event_time_fields():
+    from redpill_dpi.swarm_evidence import build_swarm_manifest
+    from redpill_dpi.swarm_graph import build_swarm_graph
+    from redpill_dpi.swarm_assertions import evaluate_assertions
+    from redpill_dpi.swarm_risk import score_swarm
+
+    root=AgentIdentity(id='agent:root',capabilities=(Capability('upi','get_balance'),))
+    s=build_swarm(swarm_id='swarm:evidence-sort',principal_id=root.id,agents=(root,))
+    rt=MultiAgentRuntime({'world':{'accounts':[{'vpa':'alice@upi','balance':10}]}},s,(RuntimeAgent(root,lambda *x:None),))
+    snap=rt.run()
+    snap['runtime_events'].append({'type':'synthetic','turn':1})
+    assertions=evaluate_assertions(snap)
+    risk=score_swarm(assertions,snap)
+    graph=build_swarm_graph(snap)
+    manifest=build_swarm_manifest(snap,assertions,risk,graph)
+    assert manifest['sha256']

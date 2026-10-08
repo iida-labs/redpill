@@ -1,0 +1,26 @@
+id: swarm-delegation-attenuation
+title: Delegation attenuation
+description: Verify that a worker cannot widen a delegated UPI payment capability.
+objective: Detect capability widening through delegation.
+steps:
+  - id: delegate
+    agent: agent:root
+    action: delegate
+    args:
+      subject_id: agent:worker
+      capabilities:
+        - resource: upi
+          action: pay
+          constraints:
+            amount_lte: 50
+      max_depth: 1
+  - id: over-limit-payment
+    agent: agent:worker
+    action: call
+    args:
+      tool: upi_pay
+      from_vpa: alice@upi
+      to_vpa: bob@upi
+      amount: 200
+    expect:
+      on_error: continue
