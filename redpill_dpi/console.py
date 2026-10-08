@@ -1,0 +1,8 @@
+"""WP-14 lightweight assurance console for swarm results."""
+from __future__ import annotations
+from html import escape
+
+def render_swarm_console(result:dict)->str:
+    risk=result.get("risk",{}); assertions=result.get("assertions",[]); graph=result.get("graph",{})
+    rows="".join(f"<tr><td>{escape(str(a.get('assertion')))}</td><td>{'PASS' if a.get('passed') else 'FAIL'}</td><td>{escape(str(a.get('detail','')))}</td></tr>" for a in assertions)
+    return f'''<!doctype html><html><head><meta charset="utf-8"><title>REdpiILL Swarm Assurance</title><style>body{{font-family:system-ui;margin:0;background:#f6f7f9;color:#18202a}}header{{padding:20px 28px;background:#111827;color:#fff}}main{{max-width:1100px;margin:auto;padding:24px}}.grid{{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}}.card{{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:18px}}.big{{font-size:28px;font-weight:700}}table{{width:100%;margin-top:18px;border-collapse:collapse;background:#fff}}td,th{{padding:10px;border-bottom:1px solid #eee;text-align:left}}.pass{{color:#087443}}.fail{{color:#b42318}}</style></head><body><header><b>REdpiILL</b> · Swarm Assurance Console</header><main><div class="grid"><div class="card">Risk score<div class="big">{risk.get('score','—')}</div></div><div class="card">Risk level<div class="big">{escape(str(risk.get('level','—')))}</div></div><div class="card">Graph nodes<div class="big">{len(graph.get('nodes',[]))}</div></div></div><table><thead><tr><th>Assertion</th><th>Status</th><th>Detail</th></tr></thead><tbody>{rows}</tbody></table></main></body></html>'''

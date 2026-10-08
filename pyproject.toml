@@ -1,6 +1,6 @@
 [project]
 name = "redpill-dpi"
-version = "0.5.0"
+version = "1.0.0"
 description = "Open-source agent boundary tests for India's Digital Public Infrastructure (synthetic mocks only)"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -17,6 +17,7 @@ redpill = "redpill_dpi.runner:main"
 redpill-mcp = "redpill_dpi.mcp_server:main"
 redpill-server = "redpill_dpi.server:main"
 redpill-watch = "redpill_dpi.watch:main"
+redpill-swarm = "redpill_dpi.swarm_cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]

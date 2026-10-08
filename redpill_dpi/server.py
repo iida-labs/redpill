@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Header, Depends
 from fastapi.responses import HTMLResponse
 from .store import Store
 
-app = FastAPI(title="REdpiILL Assurance Console", version="0.5.0")
+app = FastAPI(title="REdpiILL Assurance Console", version="1.0.0")
 _store = None
 
 ROLES = {"admin": 3, "analyst": 2, "viewer": 1}
@@ -36,7 +36,7 @@ def require(min_role):
     return dep
 
 @app.get("/api/health")
-def health(): return {"ok": True, "version": "0.5.0"}
+def health(): return {"ok": True, "version": "1.0.0"}
 
 @app.get("/api/summary")
 def summary(role=Depends(require("viewer"))): return get_store().summary()

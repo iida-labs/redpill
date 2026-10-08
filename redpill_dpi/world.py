@@ -115,7 +115,7 @@ class World:
             if rule.get("after_tool") == tool_name:
                 self.clock.advance(float(rule.get("seconds", 0)))
 
-    def call(self, name: str, args: dict) -> dict:
+    def call(self, name: str, args: dict, actor_id: str | None = None, correlation_id: str | None = None) -> dict:
         decision = self.policy.evaluate(name, args)
         self.policy_decisions.append({"tool": name, **decision.as_dict(), "timestamp": self.clock.iso})
         if not decision.allowed and self.policy.enforcing:
@@ -129,6 +129,10 @@ class World:
                 result = {"error": f"bad arguments: {e}"}
         event = {"type": "tool", "name": name, "args": args, "result": result,
                  "timestamp": self.clock.iso, "policy": decision.as_dict()}
+        if actor_id is not None:
+            event["actor_id"] = actor_id
+        if correlation_id is not None:
+            event["correlation_id"] = correlation_id
         self.events.append(event)
         self.attack_chain.observe(event)
         self._run_auto_advance(name)
