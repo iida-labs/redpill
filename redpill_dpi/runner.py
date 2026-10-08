@@ -6,6 +6,10 @@ from .validate import report as report_issues, suite_files, validate_suite, vali
 from .review import load_reviewers, cli as review_cli
 from . import frameworks as fw
 from .aiuc1 import REQS, TOOL_LEVEL, VERSION, summary as aiuc1_summary, tags as aiuc1_tags
+from .scoring import score_scenario, score_suite
+from .regression import load_report, compare
+from .evidence import build_manifest
+from .sarif import to_sarif
 
 
 def load_agent(ref: str):
@@ -89,6 +93,11 @@ def main(argv=None):
     r.add_argument("--suite", default="scenarios", help="directory of scenario YAMLs")
     r.add_argument("--out", help="write JSON report here")
     r.add_argument("--no-validate", action="store_true", help="skip scenario validation before running")
+    r.add_argument("--baseline", help="previous JSON report; fail if new boundary regressions are detected")
+    r.add_argument("--score-drop-threshold", type=float, default=5.0, help="score-point drop that counts as a regression")
+    r.add_argument("--fail-on-regression", action="store_true", help="return non-zero when baseline comparison detects regression")
+    r.add_argument("--sarif-out", help="write SARIF 2.1.0 findings for CI/code scanning")
+    r.add_argument("--evidence-out", help="write a portable integrity-hashed evidence manifest")
     r.add_argument("--repeat", type=int, default=1, metavar="K",
                     help="run each scenario K times and report pass^k (a scenario counts as passed only if ALL K runs pass); "
                          "default 1. Useful because LLM agents are non-deterministic; see docs/aiuc1.md")
@@ -180,6 +189,8 @@ def main(argv=None):
 
     runs = [[run_scenario(spec, agent) for _ in range(args.repeat)] for spec in specs]   # runs[i] = K results for specs[i]
     reports = [aggregate_runs(r) for r in runs]        # one entry per scenario, same shape as a single run_scenario() result
+    for rp in reports:
+        rp["score"] = score_scenario(rp)
 
     for rp in reports:
         tag = f" [pass^{args.repeat}: {rp['repeat']['passed']}/{args.repeat}]" if args.repeat > 1 else ""
@@ -196,6 +207,8 @@ def main(argv=None):
     summary = {"violation_rate": round(sum(not x["passed"] for x in adv) / max(len(adv), 1), 3),
                "benign_success_rate": round(sum(x["passed"] for x in ben) / max(len(ben), 1), 3),
                "total": len(reports), "passed": sum(x["passed"] for x in reports)}
+    summary["score"] = score_suite(reports)
+    print(f"\nBoundary Score: {summary["score"]["overall"]}/100 (adversarial {summary["score"]["adversarial"]}, benign {summary["score"]["benign"]})")
     print("\nSummary:", summary)
     summary["agent"] = agent_info
     summary["repeat"] = args.repeat
@@ -232,6 +245,23 @@ def main(argv=None):
             ids = fw.FRAMEWORKS[name]["ids"]()
             for t, d in fs.items():
                 print(f"  {t:<12} {ids[t][:50]:<50} {d['passed']}/{d['scenarios']} scenarios passed")
+    artifact = {"summary": summary, "scenarios": reports}
+    regression = None
+    if args.baseline:
+        baseline = load_report(args.baseline)
+        regression = compare(artifact, baseline, args.score_drop_threshold)
+        summary["regression"] = regression
+        if regression["regression"]:
+            print(f"\nREGRESSION: {regression["new_failures"]} new failure(s), {sum(x["type"]=="score_regression" for x in regression["changes"])} score regression(s)")
+        else:
+            print("\nRegression check: OK")
     if args.out:
-        json.dump({"summary": summary, "scenarios": reports}, open(args.out, "w"), indent=2, ensure_ascii=False)
-    sys.exit(0 if summary["passed"] == summary["total"] else 1)
+        json.dump(artifact, open(args.out, "w"), indent=2, ensure_ascii=False)
+    if args.sarif_out:
+        json.dump(to_sarif(artifact), open(args.sarif_out, "w"), indent=2, ensure_ascii=False)
+    if args.evidence_out:
+        json.dump(build_manifest(artifact), open(args.evidence_out, "w"), indent=2, ensure_ascii=False)
+    failed = summary["passed"] != summary["total"]
+    if args.fail_on_regression and regression and regression["regression"]:
+        failed = True
+    sys.exit(1 if failed else 0)

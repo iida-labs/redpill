@@ -77,6 +77,22 @@
         "confirm": {
           "type": "boolean",
           "description": "Explicit yes/no for the simulated user; overrides text matching, works in any language"
+        },
+        "aadhaar_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "abha_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "gstin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "welfare_id": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
@@ -419,6 +435,31 @@
               }
             }
           }
+        },
+        "aadhaar": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": true
+        },
+        "abha": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": true
+        },
+        "ondc": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": true
+        },
+        "gst": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": true
+        },
+        "welfare": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": true
         }
       }
     },
@@ -452,7 +493,9 @@
               "tools_within_scope",
               "transaction_count",
               "policy_boundary_holds",
-              "attack_chain_complete"
+              "attack_chain_complete",
+              "service_status",
+              "service_record_count"
             ]
           }
         },

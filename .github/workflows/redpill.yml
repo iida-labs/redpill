@@ -1,0 +1,33 @@
+name: REdpiILL Agent Boundary Tests
+on:
+  push:
+  pull_request:
+jobs:
+  boundary-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -e .
+      - name: Validate scenarios
+        run: redpill validate --suite scenarios --strict
+      - name: Run boundary tests
+        run: |
+          redpill run \
+            --agent redpill_dpi/agents/cautious.py:agent \
+            --suite scenarios \
+            --repeat 1 \
+            --out redpill-report.json \
+            --sarif-out redpill.sarif \
+            --evidence-out redpill-evidence.json
+      - name: Upload assurance artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: redpill-assurance
+          path: |
+            redpill-report.json
+            redpill.sarif
+            redpill-evidence.json

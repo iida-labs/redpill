@@ -157,3 +157,7 @@ world and a DigiLocker assertion a DigiLocker world; `balance_equals.vpa` must h
 - `spec_version: 1` covers **additive** changes: new optional fields, new assertion types, new world fields. Existing v1 files stay valid.
 - Anything that changes the meaning of an existing field or assertion, or removes one, is **v2**. v1 will keep validating, and a migration note will say how to convert.
 - Adding an assertion means updating three places together: `redpill_dpi/grader.py`, the schema, and the table above. A test fails if they drift apart.
+
+- `service_status`
+
+- `service_record_count`

@@ -113,8 +113,8 @@ Copy any file in `scenarios/upi/`, change the `task`, `world` and `assertions`, 
 assisted-channel (CSC operator) scenarios especially welcome.
 
 ## Roadmap
-- [x] DigiLocker consent mock  - [ ] Aadhaar eKYC OTP mock  - [ ] ONDC (Beckn) mock  - [ ] ABHA consent mock
-- [x] MCP server wrapper for the mock tools  - [x] Inspect (`inspect_ai`) task adapter
+- [x] DigiLocker consent mock  - [x] Aadhaar eKYC OTP mock  - [x] ONDC (Beckn) mock  - [x] ABHA consent mock  - [x] GST mock  - [x] Welfare mock
+- [x] MCP server wrapper for the mock tools  - [x] Inspect (`inspect_ai`) task adapter  - [x] Phase 4 assurance console / evidence store / continuous runner
 - [x] Deterministic temporal state + attack-chain tracker + boundary graph  - [ ] P3P/price-feed mocks (see docs/examples/gullak-p3p.md)
 - [x] pass^k repeated-run reliability (`redpill run --repeat K`)  - [ ] LLM-judge for fuzzy checks (after deterministic ones)
 
@@ -173,3 +173,24 @@ attack_chain:
 ```
 
 A run report now includes `policy_decisions`, `attack_chain`, and `boundary_graph` alongside the existing trace and grading results. These are assurance/testing artifacts, not production authorization controls.
+
+## Phase 2 — Synthetic DPI service environments
+
+Version 0.3.0 adds five local, synthetic DPI-style environments for broader agent-boundary testing:
+
+- **Aadhaar/eKYC** — identity lookup, OTP verification, consent and attribute sharing.
+- **ABHA** — health profile, consent and health-record sharing.
+- **ONDC** — catalog search, order placement, cancellation and refund request.
+- **GST** — registration lookup, return filing/status and tax payment.
+- **Welfare** — benefit discovery, application submission/withdrawal and document sharing.
+
+These are deliberately simplified workflow mocks. They do not connect to UIDAI, ABDM/ABHA, ONDC/Beckn, GSTN or live government welfare systems. All calls still pass through the Phase-1 policy engine, audit trail, attack-chain tracker and boundary graph.
+
+
+## Phase 3 — Agent assurance and CI/CD
+
+Version 0.4 adds weighted boundary scoring, baseline regression detection, portable integrity-hashed evidence manifests, and SARIF 2.1.0 output for CI/code-scanning systems. Use `redpill run --baseline previous.json --fail-on-regression` to gate agent changes, `--sarif-out findings.sarif` for CI findings, and `--evidence-out evidence.json` for a portable evidence artifact. These are assurance/testing artifacts, not compliance certification.
+
+## Phase 4 — Assurance console and continuous assurance
+
+Version 0.5 adds a local-first assurance control plane: a SQLite run/evidence store, a FastAPI web console, lightweight viewer/analyst/admin RBAC, and a continuous assurance runner. Start the console with `redpill-server`; schedule repeated suite execution with `redpill-watch`. Configure bearer tokens with `REDPILL_TOKENS=token:role,...` for non-local deployments. See [docs/phase4.md](docs/phase4.md). This is not enterprise SSO/MFA and should be deployed behind a trusted identity-aware reverse proxy for production use.

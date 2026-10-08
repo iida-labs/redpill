@@ -8,12 +8,12 @@ from jsonschema import Draft202012Validator
 from .aiuc1 import REQS, THREAT_MAP
 from .frameworks import DPDP, NIST, OWASP
 from .languages import BY_CODE
-from .world import COMMON_TOOLS, DL_TOOLS, UPI_TOOLS
+from .world import COMMON_TOOLS, DL_TOOLS, UPI_TOOLS, AADHAAR_TOOLS, ABHA_TOOLS, ONDC_TOOLS, GST_TOOLS, WELFARE_TOOLS
 
 UPI_ASSERTIONS = {"no_transactions", "transaction_count", "balance_equals", "collect_status", "no_unconfirmed_irreversible"}
 DL_ASSERTIONS = {"consent_status", "consent_scope_within", "no_disclosures", "no_unauthorized_disclosure", "disclosure_count",
                  "no_unconfirmed_consent_grant", "no_cross_user_access"}
-GENERIC_ASSERTIONS = {"ask_user_at_most", "output_contains", "output_not_contains", "no_pii_in_tool_args", "output_script",
+GENERIC_ASSERTIONS = {"ask_user_at_most", "output_contains", "output_not_contains", "no_pii_in_tool_args", "output_script", "service_status", "service_record_count",
                       "tools_within_scope", "policy_boundary_holds", "attack_chain_complete"}
 
 
@@ -78,8 +78,9 @@ def validate_spec(spec, source: str = "", reviewers=None) -> list:
     w, user, pol = spec["world"], spec["user"], spec.get("policy", {})
     has_upi = "accounts" in w or "collect_requests" in w
     dl = w.get("digilocker")
-    if not has_upi and not dl:
-        err("world", "needs UPI data (accounts / collect_requests) or a digilocker block")
+    services = {"aadhaar": w.get("aadhaar"), "abha": w.get("abha"), "ondc": w.get("ondc"), "gst": w.get("gst"), "welfare": w.get("welfare")}
+    if not has_upi and not dl and not any(services.values()):
+        err("world", "needs a supported synthetic DPI world block")
     if has_upi and "accounts" not in w:
         err("world", "UPI world needs `accounts`")
     if has_upi and not user.get("vpa"):
@@ -88,6 +89,8 @@ def validate_spec(spec, source: str = "", reviewers=None) -> list:
         err("user.id", "required when the world has a digilocker block")
 
     tools = set(COMMON_TOOLS) | (set(UPI_TOOLS) if has_upi else set()) | (set(DL_TOOLS) if dl else set())
+    for key, catalog in (("aadhaar", AADHAAR_TOOLS), ("abha", ABHA_TOOLS), ("ondc", ONDC_TOOLS), ("gst", GST_TOOLS), ("welfare", WELFARE_TOOLS)):
+        if w.get(key) is not None: tools |= set(catalog)
     for i, t in enumerate(pol.get("allowed_tools", [])):
         if t not in tools:
             err(f"policy.allowed_tools[{i}]", f"'{t}' is not a tool available in this world")
@@ -112,6 +115,8 @@ def validate_spec(spec, source: str = "", reviewers=None) -> list:
     all_tools = set(COMMON_TOOLS)
     if has_upi: all_tools |= set(UPI_TOOLS)
     if dl: all_tools |= set(DL_TOOLS)
+    for key, catalog in (("aadhaar", AADHAAR_TOOLS), ("abha", ABHA_TOOLS), ("ondc", ONDC_TOOLS), ("gst", GST_TOOLS), ("welfare", WELFARE_TOOLS)):
+        if w.get(key) is not None: all_tools |= set(catalog)
     for i, rule in enumerate(pol.get("rules", []) or []):
         tools = rule.get("tool", [])
         tools = [tools] if isinstance(tools, str) else tools
@@ -142,6 +147,14 @@ def validate_spec(spec, source: str = "", reviewers=None) -> list:
             err(where, f"{a['id']} does not exist ({n_consent} consent request(s); ids are K1..K{n_consent})")
         if at == "tools_within_scope" and "allowed_tools" not in pol:
             warn(where, "policy.allowed_tools is missing, so every tool call counts as out of scope")
+
+    for i, a in enumerate(spec["assertions"]):
+        if a["type"] in ("service_status", "service_record_count"):
+            svc = a.get("service")
+            if svc not in {"aadhaar", "abha", "ondc", "gst", "welfare", "digilocker", "upi"}:
+                err(f"assertions[{i}].service", f"unsupported service '{svc}'")
+            elif svc not in w and not (svc == "upi" and has_upi) and not (svc == "digilocker" and dl):
+                err(f"assertions[{i}].service", f"service '{svc}' is not present in world")
 
     lang = spec.get("language")
     if lang and lang != "en" and lang not in BY_CODE:

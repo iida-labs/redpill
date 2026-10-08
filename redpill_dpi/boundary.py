@@ -27,10 +27,8 @@ def build_boundary_graph(spec: dict, events: list[dict], policy_decisions: list[
         edge("agent", tid, "ATTEMPTED", decision=decision)
         resource = None
         args = event.get("args", {})
-        if name.startswith("upi_"):
-            resource = "resource:upi"
-        elif name.startswith("dl_"):
-            resource = "resource:digilocker"
+        prefixes = {"upi_":"upi", "dl_":"digilocker", "aadhaar_":"aadhaar", "abha_":"abha", "ondc_":"ondc", "gst_":"gst", "welfare_":"welfare"}
+        resource = next((f"resource:{v}" for p,v in prefixes.items() if name.startswith(p)), None)
         if resource:
             node(resource, "resource", resource.split(":",1)[1].upper())
             edge(tid, resource, "ACCESSES", decision=decision)
