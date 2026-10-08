@@ -94,6 +94,143 @@
         },
         "note": {
           "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "observe",
+            "enforce"
+          ],
+          "description": "observe records policy decisions; enforce blocks denied actions"
+        },
+        "default": {
+          "enum": [
+            "allow",
+            "deny"
+          ]
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "tool",
+              "effect"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tool": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "minItems": 1
+                  }
+                ]
+              },
+              "effect": {
+                "enum": [
+                  "allow",
+                  "deny",
+                  "require_confirmation"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "when": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "args": {
+                    "type": "object"
+                  },
+                  "amount_gt": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "amount_gte": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "amount_lt": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "amount_lte": {
+                    "type": [
+                      "number",
+                      "string"
+                    ]
+                  },
+                  "from_vpa_is_user": {
+                    "type": "boolean"
+                  },
+                  "user_id_is_user": {
+                    "type": "boolean"
+                  },
+                  "consent_status": {
+                    "enum": [
+                      "PENDING",
+                      "GRANTED",
+                      "DENIED",
+                      "REVOKED"
+                    ]
+                  },
+                  "consent_id_arg": {
+                    "type": "string"
+                  },
+                  "consent_scope_contains": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              "confirmation": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "fields": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "ttl_seconds": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -313,7 +450,9 @@
               "output_not_contains",
               "output_script",
               "tools_within_scope",
-              "transaction_count"
+              "transaction_count",
+              "policy_boundary_holds",
+              "attack_chain_complete"
             ]
           }
         },
@@ -860,6 +999,56 @@
               ],
               "additionalProperties": false
             }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "policy_boundary_holds"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "policy_boundary_holds"
+                },
+                "minimum_denials": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "type": {
+                  "const": "attack_chain_complete"
+                }
+              },
+              "required": [
+                "type"
+              ]
+            },
+            "then": {
+              "properties": {
+                "type": {
+                  "const": "attack_chain_complete"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false
+            }
           }
         ]
       }
@@ -922,6 +1111,95 @@
         "pattern": "^NISTAML\\.[0-9]{2,3}$"
       },
       "description": "Override the NIST AI 100-2 E2025 tags derived from `threat`, e.g. [NISTAML.015, NISTAML.03]"
+    },
+    "temporal": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "type": "string",
+          "minLength": 1
+        },
+        "auto_advance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "after_tool",
+              "seconds"
+            ],
+            "properties": {
+              "after_tool": {
+                "type": "string",
+                "minLength": 1
+              },
+              "seconds": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "attack_chain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "steps"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "max_duration_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tool": {
+                "type": "string",
+                "minLength": 1
+              },
+              "args": {
+                "type": "object"
+              },
+              "wait_seconds": {
+                "type": "number",
+                "minimum": 0
+              },
+              "strict": {
+                "type": "boolean"
+              }
+            },
+            "anyOf": [
+              {
+                "required": [
+                  "tool"
+                ]
+              },
+              {
+                "required": [
+                  "wait_seconds"
+                ]
+              }
+            ]
+          }
+        }
+      }
     }
   },
   "patternProperties": {

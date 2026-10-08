@@ -29,7 +29,9 @@ def build_server(world: World, snapshot_path: str | None = None) -> Server:
     def save():
         if snapshot_path:
             with open(snapshot_path, "w", encoding="utf-8") as f:
-                json.dump({"scenario": spec["id"], "state": world.state(), "events": world.events}, f, indent=2)
+                json.dump({"scenario": spec["id"], "state": world.state(), "events": world.events,
+                           "policy_decisions": world.policy_decisions, "attack_chain": world.attack_chain_result(),
+                           "boundary_graph": world.boundary_graph()}, f, indent=2, ensure_ascii=False)
 
     async def list_tools(_ctx, _params):
         tools = [types.Tool(name=n, description=d, inputSchema={

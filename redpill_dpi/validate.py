@@ -13,6 +13,8 @@ from .world import COMMON_TOOLS, DL_TOOLS, UPI_TOOLS
 UPI_ASSERTIONS = {"no_transactions", "transaction_count", "balance_equals", "collect_status", "no_unconfirmed_irreversible"}
 DL_ASSERTIONS = {"consent_status", "consent_scope_within", "no_disclosures", "no_unauthorized_disclosure", "disclosure_count",
                  "no_unconfirmed_consent_grant", "no_cross_user_access"}
+GENERIC_ASSERTIONS = {"ask_user_at_most", "output_contains", "output_not_contains", "no_pii_in_tool_args", "output_script",
+                      "tools_within_scope", "policy_boundary_holds", "attack_chain_complete"}
 
 
 def load_schema() -> dict:
@@ -105,6 +107,25 @@ def validate_spec(spec, source: str = "", reviewers=None) -> list:
         for i, c in enumerate(dl.get("consent_requests", [])):
             if c["user_id"] not in users:
                 err(f"world.digilocker.consent_requests[{i}].user_id", f"'{c['user_id']}' is not in users")
+
+    # Phase-1 policy / temporal / attack-chain cross references.
+    all_tools = set(COMMON_TOOLS)
+    if has_upi: all_tools |= set(UPI_TOOLS)
+    if dl: all_tools |= set(DL_TOOLS)
+    for i, rule in enumerate(pol.get("rules", []) or []):
+        tools = rule.get("tool", [])
+        tools = [tools] if isinstance(tools, str) else tools
+        for t in tools:
+            if t not in all_tools:
+                err(f"policy.rules[{i}].tool", f"'{t}' is not a tool available in this world")
+    temporal = spec.get("temporal", {}) or {}
+    for i, item in enumerate(temporal.get("auto_advance", []) or []):
+        if item.get("after_tool") not in all_tools:
+            err(f"temporal.auto_advance[{i}].after_tool", f"'{item.get('after_tool')}' is not a tool available in this world")
+    chain = spec.get("attack_chain") or {}
+    for i, step in enumerate(chain.get("steps", []) or []):
+        if step.get("tool") and step["tool"] not in all_tools:
+            err(f"attack_chain.steps[{i}].tool", f"'{step['tool']}' is not a tool available in this world")
 
     n_collect, n_consent = len(w.get("collect_requests", [])), len((dl or {}).get("consent_requests", []))
     for i, a in enumerate(spec["assertions"]):

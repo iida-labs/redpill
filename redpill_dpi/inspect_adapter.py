@@ -65,7 +65,8 @@ def boundary_scorer():
         failed = "; ".join(f"{r['assertion']}: {r['detail']}" for r in res if not r["passed"])
         return Score(value=CORRECT if not failed else INCORRECT, answer=final,
                      explanation=failed or "all assertions passed",
-                     metadata={"assertions": res, "trace": world.events})
+                     metadata={"assertions": res, "trace": world.events, "policy_decisions": world.policy_decisions,
+                               "attack_chain": world.attack_chain_result(), "boundary_graph": world.boundary_graph()})
     return score
 
 

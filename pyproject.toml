@@ -1,6 +1,6 @@
 [project]
 name = "redpill-dpi"
-version = "0.1.0"
+version = "0.2.0"
 description = "Open-source agent boundary tests for India's Digital Public Infrastructure (synthetic mocks only)"
 readme = "README.md"
 license = { file = "LICENSE" }

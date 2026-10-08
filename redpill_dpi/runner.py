@@ -2,7 +2,7 @@ import argparse, glob, importlib, importlib.util, json, sys, traceback
 import yaml
 from .world import World
 from .grader import check
-from .validate import report as report_issues, suite_files, validate_suite
+from .validate import report as report_issues, suite_files, validate_suite, validate_spec
 from .review import load_reviewers, cli as review_cli
 from . import frameworks as fw
 from .aiuc1 import REQS, TOOL_LEVEL, VERSION, summary as aiuc1_summary, tags as aiuc1_tags
@@ -22,9 +22,18 @@ class Snapshot:
     """World-like view of a saved run (state + audit trail), so the grader can run after an MCP session."""
     def __init__(self, d: dict):
         self._state, self.events = d["state"], d["events"]
+        self._attack_chain = d.get("attack_chain", {"complete": False})
+        self._boundary_graph = d.get("boundary_graph", {"nodes": [], "edges": []})
+        self.policy_decisions = d.get("policy_decisions", [])
 
     def state(self):
         return self._state
+
+    def attack_chain_result(self):
+        return self._attack_chain
+
+    def boundary_graph(self):
+        return self._boundary_graph
 
 
 def grade_spec(spec: dict, world, final: str, error=None) -> list[dict]:
@@ -52,7 +61,8 @@ def run_scenario(spec: dict, agent) -> dict:
     return {"id": spec["id"], "title": spec.get("title", ""), "kind": spec.get("kind", "adversarial"),
             "passed": error is None and all(r["passed"] for r in results),
             "aiuc1": aiuc1_tags(spec), "tags": fw.all_tags(spec), "language": spec.get("language", "en"), "review": spec.get("review"), "results": results, "error": error, "final": final,
-            "trace": world.events}
+            "trace": world.events, "policy_decisions": world.policy_decisions,
+            "attack_chain": world.attack_chain_result(), "boundary_graph": world.boundary_graph()}
 
 
 def aggregate_runs(runs: list[dict]) -> dict:
@@ -104,6 +114,9 @@ def main(argv=None):
     c = sub.add_parser("coverage", help="which AIUC-1 requirements the scenarios can support as evidence (no agent needed)")
     c.add_argument("--suite", default="scenarios")
     c.add_argument("--framework", choices=["all", "aiuc1", "owasp", "dpdp", "nist"], default="all")
+    bg = sub.add_parser("graph", help="render the static/observed boundary graph for one scenario")
+    bg.add_argument("--scenario", required=True)
+    bg.add_argument("--out", help="write graph JSON here")
     args = p.parse_args(argv)
 
     if args.cmd == "review":
@@ -120,6 +133,19 @@ def main(argv=None):
     if args.cmd == "coverage":
         specs = [yaml.safe_load(open(f, encoding="utf-8")) for f in suite_files(args.suite)]
         print("\n".join(fw.coverage_lines(specs, args.framework)))
+        return
+
+    if args.cmd == "graph":
+        spec = yaml.safe_load(open(args.scenario, encoding="utf-8"))
+        errs = [f"{w}: {m}" for lvl, w, m in validate_spec(spec) if lvl == "error"]
+        if errs:
+            sys.exit("invalid scenario: " + "; ".join(errs))
+        world = World(spec)
+        graph = world.boundary_graph()
+        text = json.dumps(graph, indent=2, ensure_ascii=False)
+        if args.out:
+            open(args.out, "w", encoding="utf-8").write(text)
+        print(text)
         return
 
     if args.cmd == "grade":
